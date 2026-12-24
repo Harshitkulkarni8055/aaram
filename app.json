@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "Aaram",
+    "slug": "aaram",
+    "scheme": "aaram",
+    "version": "0.1.0",
+    "platforms": ["ios", "android"],
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": { "bundleIdentifier": "com.example.aaram", "supportsTablet": false },
+    "android": { "package": "com.example.aaram", "predictiveBackGestureEnabled": false },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#FF6B1A", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      ["expo-image-picker", {
+        "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
+        "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",
+        "microphonePermission": false
+      }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}
