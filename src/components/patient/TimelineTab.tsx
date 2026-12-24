@@ -1,0 +1,71 @@
+import { ChevronDown, ChevronUp, NotebookPen } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { AppText, Card, EmptyState, Press, SectionTitle } from '@/components/ui';
+import { copy } from '@/constants/copy';
+import type { Patient } from '@/data/types';
+import { firstName, formatStampInline, groupByDay } from '@/lib/format';
+import { useNurseName } from '@/store/selectors';
+import { useAppStore } from '@/store/useAppStore';
+import { color, space, tap } from '@/theme';
+import { HandoverCard } from './HandoverCard';
+import { FullNoteCard } from './NoteCard';
+import { ConfirmSheet, type ProposalRef } from './NoteSheets';
+
+export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverview: () => void }) {
+  const notes = useAppStore((s) => s.notes);
+  const handovers = useAppStore((s) => s.handovers);
+  const nameOf = useNurseName();
+  const [confirming, setConfirming] = useState<ProposalRef | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+
+  const groups = useMemo(() => {
+    const mine = notes.filter((n) => n.patientId === patient.id).sort((a, b) => b.timestamp - a.timestamp);
+    return groupByDay(mine, (n) => n.timestamp);
+  }, [notes, patient.id]);
+  const history = useMemo(
+    () => handovers.filter((h) => h.patientId === patient.id).sort((a, b) => b.shiftEndAt - a.shiftEndAt),
+    [handovers, patient.id],
+  );
+  const HistoryIcon = historyOpen ? ChevronUp : ChevronDown;
+
+  return (
+    <View style={styles.sections}>
+      <HandoverCard patient={patient} onReview={setConfirming} onOverview={onOverview} />
+      {groups.length === 0 ? <EmptyState icon={NotebookPen} title={copy.patient.noNotes(firstName(patient.name))} /> : null}
+      {groups.map((g) => (
+        <View key={g.title} style={styles.gap}>
+          <SectionTitle>{g.title}</SectionTitle>
+          {g.data.map((n) => (
+            <FullNoteCard key={n.id} note={n} author={nameOf(n.authorId)} onReview={(proposalId) => setConfirming({ noteId: n.id, proposalId })} />
+          ))}
+        </View>
+      ))}
+      <View>
+        <Press onPress={() => setHistoryOpen(!historyOpen)} accessibilityState={{ expanded: historyOpen }} style={styles.history}>
+          <AppText variant="heading" style={styles.flex}>{copy.patient.history}</AppText>
+          <HistoryIcon size={24} strokeWidth={2} color={color.muted} />
+        </Press>
+        {historyOpen ? (
+          <Card style={styles.gap}>
+            {history.map((h) => (
+              <AppText key={h.id}>
+                {h.acknowledgedBy
+                  ? copy.patient.historyDone(formatStampInline(h.shiftEndAt), firstName(nameOf(h.acknowledgedBy)))
+                  : copy.patient.historyOpen(formatStampInline(h.shiftEndAt))}
+              </AppText>
+            ))}
+          </Card>
+        ) : null}
+      </View>
+      <ConfirmSheet target={confirming} onClose={() => setConfirming(null)} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  sections: { gap: space.xxl },
+  gap: { gap: space.md },
+  flex: { flex: 1 },
+  history: { flexDirection: 'row', alignItems: 'center', minHeight: tap.min },
+});
