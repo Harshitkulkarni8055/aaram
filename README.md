@@ -13,7 +13,7 @@ A nursing handover app for Indian old age homes. A nurse opens it at the start o
 - **Central Log** lists every note and hides the details of patients who are not assigned to the current nurse.
 - Notes are sorted by simple keyword rules. Nothing counts as a fact until a nurse confirms it.
 
-There is no backend, login, network access or AI. The microphone is used only for visitor voice messages, after consent; note recording is still simulated. Data lives in memory and resets when the app restarts.
+There is no backend, login, network access or AI. The microphone records only visitor voice messages, after consent. Note recording is still simulated: there the microphone only moves the waves, and nothing is saved. Data lives in memory and resets when the app restarts.
 
 ## Run it
 

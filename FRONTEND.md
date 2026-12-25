@@ -387,7 +387,7 @@ Set `maxFontSizeMultiplier={1.3}` on all panel text. Bleed the patient row to th
 
 ## 6. Motion and haptics
 
-Motion explains what changed. Nothing loops except the recording dot and waveform, and nothing delays a tap.
+Motion explains what changed. Nothing loops except the recording dot, and nothing delays a tap.
 
 ### 6.1 Values
 
@@ -401,7 +401,7 @@ export const motion = {
   fade:       { duration: 180 },                      // withTiming
   navHide:    { duration: 200 },                      // withTiming
   recordDot:  { duration: 1200 },                     // looping withTiming
-  waveform:   { min: 300, max: 600 },                 // looping withTiming, per bar
+  waveform:   { duration: 100 },                      // withTiming, one step per sound reading
   pressScale: { button: 0.98, circle: 0.96 },
 } as const;
 ```
@@ -538,7 +538,7 @@ Wrap `expo-haptics` in `src/lib/haptics.ts`. Swallow errors, and never use a vib
 - A native iOS and Android app built with React Native, Expo and TypeScript.
 - **Not a website.** No web target, no PWA, no dashboard, no responsive desktop layout.
 - **No backend.** No API calls, database, login, environment variables or analytics. The app reads `src/data/mock.ts` into an in-memory Zustand store, and all changes reset when it restarts.
-- It must run in **Expo Go**, so do not add custom native modules. Voice recording is a simulated screen: a timer, a waveform and a sample transcript. It does not use the microphone.
+- It must run in **Expo Go**, so do not add custom native modules. Voice recording is a simulated screen: a timer, a waveform and a sample transcript. The microphone only moves the waveform. Nothing is recorded or saved.
 
 ### 7.2 Versions
 
@@ -1199,11 +1199,11 @@ Show the patient name and bed ID in the header of every step. This is the wrong-
 ```
 
 - Start the simulation on mount. Fire one medium haptic on start and one on stop.
-- Waveform: 24 bars, 4 wide, 4 gap, height 8–56, each looping with Reanimated `withRepeat(withTiming(…, 300–600 ms))`. With reduced motion on, show static bars and keep the timer running.
+- Waveform: 24 bars, 4 wide, 4 gap, height 8–56. Each bar is how loud a tenth of a second was, newest on the right. Quiet rooms stay flat. If the microphone is refused, the bars stay flat and the timer keeps running.
 - Lock the language chips after 1 second of recording. To change language later, the nurse uses "Record again" on the review screen.
 - Stop is disabled for the first second. Stop automatically at 2:00.
 - On stop, show "Preparing transcript…" for 600 ms, put the sample transcript for the chosen language in the draft and go to review.
-- Never import an audio or speech package. Never request the microphone. Clear every timer on unmount.
+- Read loudness with `useAudioStream` from `expo-audio`. Never write the sound to a file or keep it. The microphone is on only while this screen is in front and recording. The text under Stop says whether it is on. Clear every timer on unmount.
 - Pause the timer when the app goes to the background; resume it on return.
 
 Sample transcripts (`src/data/sampleTranscripts.ts`):

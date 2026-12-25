@@ -17,10 +17,10 @@
       ["expo-image-picker", {
         "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
         "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",
-        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent."
+        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent, and to show sound while you take a voice note."
       }],
       ["expo-audio", {
-        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent.",
+        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent, and to show sound while you take a voice note.",
         "enableBackgroundPlayback": false
       }]
     ],

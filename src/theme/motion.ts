@@ -6,6 +6,6 @@ export const motion = {
   fade:       { duration: 240 },                      // withTiming
   navHide:    { duration: 200 },                      // withTiming
   recordDot:  { duration: 1200 },                     // looping withTiming
-  waveform:   { min: 300, max: 600 },                 // looping withTiming, per bar
+  waveform:   { duration: 100 },                      // withTiming, one step per sound reading
   pressScale: { button: 0.98, circle: 0.96 },
 } as const;

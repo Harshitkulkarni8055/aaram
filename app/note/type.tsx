@@ -5,7 +5,8 @@ import { ChoosePatient } from '@/components/note/ChoosePatient';
 import { LanguageChips } from '@/components/note/LanguageChips';
 import { AppText, AskSheet, FormFooter, PrimaryButton, Screen, ScreenHeader, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
-import type { Patient } from '@/data/types';
+import type { Draft, Patient } from '@/data/types';
+import { typedDraftFor } from '@/lib/draft';
 import { withRoom } from '@/lib/format';
 import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients, useCurrentNurse } from '@/store/selectors';
@@ -24,7 +25,7 @@ function TypeNote({ patient }: { patient: Patient }) {
   const router = useRouter();
   const leave = useLeave();
   const nurse = useCurrentNurse();
-  const draft = useAppStore((s) => s.draft);
+  const draft = useAppStore((s) => typedDraftFor(s.draft, patient.id));
   const { startDraft, updateDraft } = useAppStore.getState();
   const [discarding, setDiscarding] = useState(false);
   const [ask, setAsk] = useState<{ repeat: () => void } | null>(null);
@@ -35,15 +36,19 @@ function TypeNote({ patient }: { patient: Patient }) {
   const text = draft?.text ?? '';
   const language = draft?.language ?? firstLanguage;
   const hasText = text.trim() !== '';
+  const edit = (patch: Partial<Draft>) => {
+    if (!draft) startDraft(patient.id, 'typed', language);
+    updateDraft(patch);
+  };
   usePreventRemove(hasText && !discarding, ({ repeat }) => setAsk({ repeat }));
 
   return (
     <Screen form header={<ScreenHeader title={copy.note.typedTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          <LanguageChips value={language} onChange={(l) => updateDraft({ language: l })} />
+          <LanguageChips value={language} onChange={(l) => edit({ language: l })} />
           <TextInput
             value={text}
-            onChangeText={(t) => updateDraft({ text: t })}
+            onChangeText={(t) => edit({ text: t })}
             placeholder={copy.note.placeholder}
             placeholderTextColor={color.muted}
             accessibilityLabel={copy.note.placeholder}
