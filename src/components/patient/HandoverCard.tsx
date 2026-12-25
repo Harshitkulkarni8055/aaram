@@ -50,7 +50,7 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
 
   return (
     <Ticket
-      head={waiting ? color.accent : color.soft}
+      head={waiting ? color.highlight : color.soft}
       body={color.surface}
       stub={(
         <>

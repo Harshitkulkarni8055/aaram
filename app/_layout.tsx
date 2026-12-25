@@ -22,6 +22,9 @@ import { color } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
+// Screens closed with an X rise from the bottom. The rest slide in from the side.
+const TASKS = ['handover', 'note/record', 'note/type', 'note/review', 'visitor/new'];
+
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     Barlow_400Regular, Barlow_500Medium, Barlow_600SemiBold, Barlow_700Bold, Barlow_800ExtraBold,
@@ -39,7 +42,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <View style={styles.root} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }} />
+          <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right', contentStyle: { backgroundColor: color.bg } }}>
+            {TASKS.map((name) => <Stack.Screen key={name} name={name} options={{ animation: 'fade_from_bottom' }} />)}
+          </Stack>
         </View>
         <FloatingNav />
         <ToastHost />

@@ -2,7 +2,7 @@ import { Ban, Heart, HeartHandshake, type LucideIcon, Pill, StickyNote, Triangle
 import type { Category } from '@/data/types';
 import { color } from '@/theme';
 
-// Quiet on purpose. Only avoid (solid green) and allergy (red) stand out. The icon and the word name each one.
+// Quiet on purpose. Only avoid (solid black) and allergy (red) stand out. The icon and the word name each one.
 const quiet = { fg: color.primary, bg: color.soft };
 
 export const categoryLook: Record<Category, { icon: LucideIcon; fg: string; bg: string }> = {

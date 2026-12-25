@@ -11,7 +11,7 @@ import { HeaderArt } from './HeaderArt';
 import { Press } from './Press';
 
 export function SafetyBanner({ onBrand = false }: { onBrand?: boolean }) {
-  const tone = onBrand ? 'onDark' : 'muted';
+  const tone = onBrand ? 'onBrand' : 'muted';
   return (
     <View style={styles.banner} accessible accessibilityLabel={copy.banner}>
       <TriangleAlert size={16} strokeWidth={2} color={color[tone]} />
@@ -24,14 +24,14 @@ type ScreenProps = { children: ReactNode; header?: ReactNode; hero?: boolean; fo
 
 // Every screen sits below the status bar and keeps the banner in view.
 // With a header, the content starts behind its curved edge: give the content a paddingTop of underHeader.
-// With `hero`, only the banner is pinned and the content draws its own green top.
+// With `hero`, only the banner is pinned and the content draws its own top.
 // `form` keeps the content above the keyboard. It has to be this view: its position is measured from the full screen.
 export function Screen({ children, header, hero = false, form = false }: ScreenProps) {
   const insets = useSafeAreaInsets();
   if (hero) {
     return (
       <View style={styles.screen}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <View style={[styles.heroTop, { paddingTop: insets.top }]}><SafetyBanner onBrand /></View>
         {children}
       </View>
@@ -40,7 +40,7 @@ export function Screen({ children, header, hero = false, form = false }: ScreenP
   if (header) {
     return (
       <View style={styles.screen}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <View style={[styles.brand, { paddingTop: insets.top }]}>
           <HeaderArt />
           <SafetyBanner onBrand />
@@ -72,15 +72,15 @@ export function BrandHeader({ title, big = false, eyebrow, subtitle, start, end,
     <View style={styles.brandBody}>
       {eyebrow ? (
         <View style={styles.brandRow}>
-          <AppText tone="navText" maxFontSizeMultiplier={headerMaxScale} style={styles.flexText}>{eyebrow}</AppText>
+          <AppText tone="onBrand" maxFontSizeMultiplier={headerMaxScale} style={styles.flexText}>{eyebrow}</AppText>
           {end}
         </View>
       ) : null}
       <View style={styles.brandRow}>
         {start}
         <View style={styles.flexText}>
-          <AppText variant={big ? 'display' : 'title'} tone="onDark" accessibilityRole="header" maxFontSizeMultiplier={headerMaxScale}>{title}</AppText>
-          {subtitle ? <AppText tone="navText" maxFontSizeMultiplier={headerMaxScale}>{subtitle}</AppText> : null}
+          <AppText variant={big ? 'display' : 'title'} tone="onBrand" accessibilityRole="header" maxFontSizeMultiplier={headerMaxScale}>{title}</AppText>
+          {subtitle ? <AppText tone="onBrand" maxFontSizeMultiplier={headerMaxScale}>{subtitle}</AppText> : null}
         </View>
         {eyebrow ? null : end}
       </View>
@@ -89,7 +89,8 @@ export function BrandHeader({ title, big = false, eyebrow, subtitle, start, end,
   );
 }
 
-// One step on a timeline: a dot or a face, a line down to the next one, and the content. An amber dot is waiting for a nurse.
+// One step on a timeline: a dot or a face, a line down to the next one, and the content. An orange dot is waiting for a nurse.
+// Beside a face, the content sits in a white bubble.
 export function Rail({ children, node, waiting = false, last = false }: { children: ReactNode; node?: ReactNode; waiting?: boolean; last?: boolean }) {
   return (
     <View style={styles.rail}>
@@ -99,7 +100,9 @@ export function Rail({ children, node, waiting = false, last = false }: { childr
         ) : <View style={[styles.dot, waiting && styles.dotWaiting]} />}
         {last ? null : <View style={styles.thread} />}
       </View>
-      <View style={[styles.flexText, last ? null : styles.step]}>{children}</View>
+      <View style={[styles.flexText, node ? styles.bubbleStep : last ? null : styles.step]}>
+        {node ? <View style={[styles.card, styles.bubble]}>{children}</View> : children}
+      </View>
     </View>
   );
 }
@@ -107,7 +110,7 @@ export function Rail({ children, node, waiting = false, last = false }: { childr
 type TicketProps = { children: ReactNode; stub: ReactNode; head?: ColorValue; body?: ColorValue; style?: StyleProp<ViewStyle> };
 
 // A handover is a ticket passed from one nurse to the next: the head says what it is, the stub below the tear is the action.
-export function Ticket({ children, stub, head = color.accent, body = head, style }: TicketProps) {
+export function Ticket({ children, stub, head = color.surface, body = head, style }: TicketProps) {
   return (
     // The colour behind hides the hairline that pixel rounding leaves between the two parts.
     <View style={[styles.ticketShadow, style]}>
@@ -134,7 +137,7 @@ export function ScreenHeader({ title, subtitle, onBack, icon = 'back' }: HeaderP
       subtitle={subtitle}
       start={(
         <Press onPress={onBack} accessibilityLabel={icon === 'back' ? copy.common.back : copy.common.close} style={styles.back}>
-          <Icon size={28} strokeWidth={2} color={color.onDark} />
+          <Icon size={28} strokeWidth={2} color={color.onBrand} />
         </Press>
       )}
     />
@@ -185,14 +188,14 @@ const styles = StyleSheet.create({
   },
   // Drawn above the content that follows it, which slides under the rounded edge.
   brand: {
-    zIndex: 1, backgroundColor: color.primary,
+    zIndex: 1, backgroundColor: color.brand, boxShadow: shadow.header,
     borderBottomLeftRadius: radius.curve, borderBottomRightRadius: radius.curve,
   },
   under: { flex: 1, marginTop: -radius.curve },
   brandBody: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xl, gap: space.md },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flexText: { flex: 1 },
-  heroTop: { backgroundColor: color.primary },
+  heroTop: { backgroundColor: color.brand },
   ticketShadow: { borderRadius: radius.lg, boxShadow: shadow.ticket },
   ticket: { borderRadius: radius.lg, overflow: 'hidden' },
   ticketHead: { gap: space.lg, padding: space.xl, paddingBottom: space.xxl },
@@ -202,13 +205,15 @@ const styles = StyleSheet.create({
   notch: { position: 'absolute', top: -12, width: 24, height: 24, borderRadius: radius.pill, backgroundColor: color.bg },
   notchLeft: { left: -12 },
   notchRight: { right: -12 },
-  rail: { flexDirection: 'row', gap: space.lg },
+  rail: { flexDirection: 'row', gap: space.md },
   track: { width: 12, alignItems: 'center' },
   trackWide: { width: 40 },
-  mark: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: radius.pill, borderWidth: 2, borderColor: color.bg, backgroundColor: color.accent },
+  mark: { position: 'absolute', right: -2, bottom: -2, width: 14, height: 14, borderRadius: radius.pill, borderWidth: 2, borderColor: color.surface, backgroundColor: color.accent },
   dot: { width: 12, height: 12, marginTop: 6, borderRadius: radius.pill, backgroundColor: color.primary },
   dotWaiting: { backgroundColor: color.accent },
   thread: { flex: 1, width: 2, marginTop: 6, marginBottom: -2, borderRadius: radius.pill, backgroundColor: color.border },
+  bubbleStep: { paddingBottom: space.md },
+  bubble: { borderRadius: radius.md },
   step: { paddingBottom: space.xxl },
   back: { width: tap.min, height: tap.min, marginLeft: -space.md, marginRight: -space.sm, alignItems: 'center', justifyContent: 'center' },
   centred: { textAlign: 'center' },

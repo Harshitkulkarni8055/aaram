@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Lock } from '@/components/icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { OverviewTab } from '@/components/patient/OverviewTab';
 import { type PatientTab, SegmentedTabs } from '@/components/patient/SegmentedTabs';
@@ -15,7 +16,7 @@ import { holderOf } from '@/lib/handover';
 import { useLeave } from '@/lib/useLeave';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
-import { color, space, tap } from '@/theme';
+import { color, motion, space, tap } from '@/theme';
 
 export default function PatientDetail() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
@@ -40,7 +41,7 @@ export default function PatientDetail() {
           subtitle={assigned ? [copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(' · ') : undefined}
           start={(
             <Press onPress={leave} accessibilityLabel={copy.common.back} style={styles.back}>
-              <ChevronLeft size={28} strokeWidth={2} color={color.onDark} />
+              <ChevronLeft size={28} strokeWidth={2} color={color.onBrand} />
             </Press>
           )}
           end={assigned ? <Avatar name={patient.name} size={64} photoUri={patient.photoUri} /> : null}
@@ -52,11 +53,11 @@ export default function PatientDetail() {
       {assigned ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: inset }]}>
           {current === 'overview' ? <PatientHeader patient={patient} /> : null}
-          <View>
+          <Animated.View key={current} entering={FadeIn.duration(motion.fade.duration)}>
             {current === 'overview' ? <OverviewTab patient={patient} /> : null}
             {current === 'timeline' ? <TimelineTab patient={patient} onOverview={() => show('overview')} /> : null}
             {current === 'people' ? <PeopleTab patient={patient} /> : null}
-          </View>
+          </Animated.View>
         </ScrollView>
       ) : (
         <View style={styles.content}>

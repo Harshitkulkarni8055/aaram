@@ -13,7 +13,7 @@ import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients, useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { showToast } from '@/store/useToast';
-import { color, radius, space, type } from '@/theme';
+import { color, radius, shadow, space, type } from '@/theme';
 
 const t = copy.handover;
 
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
   gap: { gap: space.sm },
   option: {
     minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md,
-    borderWidth: 2, borderColor: color.surface, backgroundColor: color.surface,
+    borderWidth: 2, borderColor: color.surface, backgroundColor: color.surface, boxShadow: shadow.card,
   },
   optionOn: { borderColor: color.primary },
   mark: {
