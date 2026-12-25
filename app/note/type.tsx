@@ -1,10 +1,9 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput } from 'react-native';
 import { ChoosePatient } from '@/components/note/ChoosePatient';
 import { LanguageChips } from '@/components/note/LanguageChips';
-import { AppText, AskSheet, PrimaryButton, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, AskSheet, FormFooter, PrimaryButton, Screen, ScreenHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient } from '@/data/types';
 import { withRoom } from '@/lib/format';
@@ -24,7 +23,6 @@ export default function TypeRoute() {
 function TypeNote({ patient }: { patient: Patient }) {
   const router = useRouter();
   const leave = useLeave();
-  const insets = useSafeAreaInsets();
   const nurse = useCurrentNurse();
   const draft = useAppStore((s) => s.draft);
   const { startDraft, updateDraft } = useAppStore.getState();
@@ -61,9 +59,9 @@ function TypeNote({ patient }: { patient: Patient }) {
           />
           {text.length >= 900 ? <AppText variant="caption" tone="muted">{copy.note.characters(text.length, MAX)}</AppText> : null}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        <FormFooter>
           <PrimaryButton label={copy.note.review} disabled={!hasText} onPress={() => router.push('/note/review')} />
-        </View>
+        </FormFooter>
       </KeyboardAvoidingView>
       <AskSheet
         visible={!!ask}
@@ -85,5 +83,4 @@ const styles = StyleSheet.create({
     minHeight: 200, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.border,
     backgroundColor: color.surface, color: color.ink,
   },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm },
 });

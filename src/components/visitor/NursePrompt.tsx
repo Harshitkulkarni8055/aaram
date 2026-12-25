@@ -2,7 +2,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect } from 'react';
 import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppText, Avatar, PrimaryButton, Screen } from '@/components/ui';
+import { AppText, Avatar, FormFooter, PrimaryButton, Screen } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Visitor } from '@/data/types';
 import { returnFocus } from '@/lib/a11y';
@@ -37,7 +37,7 @@ function Prompt({ visitor: v, onClose }: { visitor: Visitor; onClose: () => void
         {v.voiceUri ? <View style={styles.voice}><VoicePlayer uri={v.voiceUri} ms={v.voiceMs} name={v.name} /></View> : null}
         <AppText tone="muted" style={styles.centred}>{copy.people.promptSource(nameOf(v.consentRecordedBy), formatFull(v.visitedAt))}</AppText>
       </ScrollView>
-      <View style={styles.footer}><PrimaryButton label={copy.common.close} onPress={onClose} /></View>
+      <FormFooter><PrimaryButton label={copy.common.close} onPress={onClose} /></FormFooter>
     </Screen>
   );
 }
@@ -46,5 +46,4 @@ const styles = StyleSheet.create({
   body: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space.xxl, padding: space.xxl },
   voice: { alignSelf: 'stretch' },
   centred: { textAlign: 'center' },
-  footer: { paddingHorizontal: space.lg, paddingBottom: space.xxxl },
 });

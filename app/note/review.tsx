@@ -2,9 +2,8 @@ import { Redirect, Stack, usePreventRemove, useRouter } from 'expo-router';
 import { CircleCheck } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProposalRow } from '@/components/note/ProposalRow';
-import { AppText, AskSheet, InfoNote, PrimaryButton, Screen, ScreenHeader, SecondaryButton, TextButton } from '@/components/ui';
+import { AppText, AskSheet, FormFooter, InfoNote, PrimaryButton, Screen, ScreenHeader, SecondaryButton, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
 import type { Proposal } from '@/data/types';
@@ -27,7 +26,6 @@ function parseDraft() {
 export default function Review() {
   const router = useRouter();
   const leave = useLeave();
-  const insets = useSafeAreaInsets();
   const draft = useAppStore((s) => s.draft);
   const patients = useAppStore((s) => s.patients);
   const nurseId = useAppStore((s) => s.currentNurseId);
@@ -134,10 +132,10 @@ export default function Review() {
             </View>
           ) : <AppText>{copy.note.empty}</AppText>}
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        <FormFooter>
           {hasText ? <AppText tone="muted" style={styles.centred}>{copy.note.tally(confirmed, pending)}</AppText> : null}
           <PrimaryButton label={copy.note.save} disabled={!hasText} onPress={save} />
-        </View>
+        </FormFooter>
       </KeyboardAvoidingView>
       <AskSheet
         visible={!!ask}
@@ -163,7 +161,6 @@ export default function Review() {
 
 function Saved({ noteId }: { noteId: string }) {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const note = useAppStore((s) => s.notes.find((n) => n.id === noteId));
   const patient = useAppStore((s) => s.patients.find((p) => p.id === note?.patientId));
 
@@ -195,10 +192,10 @@ function Saved({ noteId }: { noteId: string }) {
           {pending > 0 ? ` ${copy.note.needConfirmation(pending)}` : ''}
         </AppText>
       </View>
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+      <FormFooter>
         <PrimaryButton label={copy.note.viewTimeline} onPress={timeline} />
         <SecondaryButton label={copy.note.done} onPress={done} />
-      </View>
+      </FormFooter>
     </Screen>
   );
 }
@@ -213,7 +210,6 @@ const styles = StyleSheet.create({
     minHeight: 96, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.border,
     backgroundColor: color.surface, color: color.ink,
   },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
   centred: { textAlign: 'center' },
   saved: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.sm, padding: space.xxl },
   savedIcon: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: color.confirmedBg, alignItems: 'center', justifyContent: 'center' },
