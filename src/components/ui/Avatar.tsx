@@ -20,5 +20,5 @@ export function Avatar({ name, size, photoUri, a11yLabel }: Props) {
 
 const styles = StyleSheet.create({
   photo: { borderWidth: 1, borderColor: color.imageEdge },
-  box: { backgroundColor: color.brand50, alignItems: 'center', justifyContent: 'center' },
+  box: { backgroundColor: color.brand200, alignItems: 'center', justifyContent: 'center' },
 });

@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: tap.min, paddingHorizontal: space.lg,
     borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border,
   },
-  choiceOn: { backgroundColor: color.slate600, borderColor: color.slate600 },
+  choiceOn: { backgroundColor: color.solid, borderColor: color.solid },
 });

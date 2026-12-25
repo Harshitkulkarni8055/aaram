@@ -259,10 +259,10 @@ const styles = StyleSheet.create({
   inputError: { borderColor: color.critical },
   consent: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: tap.primary },
   box: {
-    width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: color.slate600, backgroundColor: color.surface,
+    width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: color.solid, backgroundColor: color.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  boxOn: { backgroundColor: color.slate600 },
+  boxOn: { backgroundColor: color.solid },
   photo: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: color.imageEdge },
   preview: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: color.brand50 },
 });

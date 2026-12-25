@@ -35,8 +35,8 @@ export function SecondaryButton({ label, onPress, disabled = false, icon: Icon, 
       style={[styles.base, styles.secondary, disabled && styles.secondaryDisabled, { minHeight: height }, style]}
       pressedStyle={styles.secondaryPressed}
     >
-      {Icon ? <Icon size={24} strokeWidth={2} color={disabled ? color.muted : color.slate600} /> : null}
-      <AppText variant="bodyStrong" tone={disabled ? 'muted' : 'slate600'} style={styles.label}>{label}</AppText>
+      {Icon ? <Icon size={24} strokeWidth={2} color={disabled ? color.muted : color.solid} /> : null}
+      <AppText variant="bodyStrong" tone={disabled ? 'muted' : 'solid'} style={styles.label}>{label}</AppText>
     </Press>
   );
 }
@@ -55,10 +55,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill, paddingHorizontal: space.lg, paddingVertical: space.sm,
   },
   label: { textAlign: 'center', flexShrink: 1 },
-  primary: { backgroundColor: color.slate600 },
-  primaryPressed: { backgroundColor: color.slate700 },
-  disabled: { backgroundColor: color.border },
-  secondary: { backgroundColor: color.surface, borderWidth: 1.5, borderColor: color.slate600 },
+  primary: { backgroundColor: color.solid },
+  primaryPressed: { backgroundColor: color.solidPressed },
+  disabled: { backgroundColor: color.disabled },
+  secondary: { backgroundColor: color.surface, borderWidth: 1.5, borderColor: color.solid },
   secondaryDisabled: { borderColor: color.border },
   secondaryPressed: { backgroundColor: color.brand50 },
   text: { minHeight: tap.min, minWidth: tap.min, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.xs },

@@ -13,7 +13,7 @@ export function SegmentedTabs({ tabs, value, onChange }: Props) {
         const on = tab === value;
         return (
           <Press key={tab} onPress={() => onChange(tab)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.on]}>
-            <AppText variant="bodyStrong" tone={on ? 'slate600' : 'muted'} maxFontSizeMultiplier={1.3} style={styles.label}>
+            <AppText variant="bodyStrong" tone={on ? 'ink' : 'muted'} maxFontSizeMultiplier={1.3} style={styles.label}>
               {copy.patient.tabs[tab]}
             </AppText>
             <View style={[styles.line, on && styles.lineOn]} />

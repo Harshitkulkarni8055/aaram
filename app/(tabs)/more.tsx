@@ -71,7 +71,7 @@ export default function More() {
                   accessibilityRole="switch"
                   accessibilityLabel={copy.more.offline}
                   accessibilityState={{ checked: offline }}
-                  trackColor={{ true: color.slate600, false: color.border }}
+                  trackColor={{ true: color.solid, false: color.border }}
                   thumbColor={color.surface}
                 />
               </View>

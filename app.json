@@ -13,7 +13,7 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FF6B1A", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      ["expo-splash-screen", { "backgroundColor": "#FB542B", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
       ["expo-image-picker", {
         "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
         "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",

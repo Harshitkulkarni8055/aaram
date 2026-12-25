@@ -1,21 +1,21 @@
 export const color = {
-  bg: '#FFFFFF', wash: '#FAF8F7', surface: '#FFFFFF', border: '#E8E4E1',
-  ink: '#1F2430', muted: '#5B6475',
-  brand50: '#FFF1E6', brand200: '#FFD3AD', brand500: '#FF7A00',
-  brand600: '#F06E00', brand700: '#B84700',
-  slate600: '#4A5670', slate700: '#3B455B', onDark: '#FFFFFF',
+  bg: '#FBFAF5', wash: '#F6F3EE', surface: '#FFFFFF', border: '#D8BCAB', disabled: '#EDE5DE',
+  ink: '#1D1816', muted: '#6D6C6C',
+  brand50: '#F9EDE6', brand200: '#F3DDBC', brand500: '#FB542B',
+  brand600: '#FF714E', brand700: '#784326',
+  solid: '#6D6C6C', solidPressed: '#575554', onDark: '#FFFFFF',
   imageEdge: 'rgba(0,0,0,0.1)',
   confirmed: '#0F7A5A', confirmedBg: '#E3F6EF',
   pending: '#8A5300', pendingBg: '#FFF4D6',
-  critical: '#B42318', criticalBg: '#FDECEA',
+  critical: '#B11538', criticalBg: '#FCECEC',
   info: '#1D5FA8', infoBg: '#E8F1FB',
   care: '#6B3FA0', careBg: '#F2EBFA',
-  navBg: '#17181C', navTile: '#2A2C33', navPressed: '#3A3D46', navText: '#A9AFBC', navActive: '#FFFFFF',
+  navBg: '#1B1816', navTile: '#302B29', navPressed: '#413C39', navText: '#B4AEA9', navActive: '#FFFFFF',
 } as const;
 
 export const shadow = {
-  card: '0 4px 16px rgba(31,36,48,0.06)',
-  nav: '0 8px 24px rgba(31,36,48,0.24)',
+  card: '0 4px 16px rgba(29,24,22,0.06)',
+  nav: '0 8px 24px rgba(29,24,22,0.24)',
 } as const; // use with the boxShadow style
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
@@ -57,7 +57,7 @@ export const navType = {
 export const scrimOpacity = 0.48;
 
 export const heroGradient = {
-  // Pure orange into white. The steps follow an ease curve, so no edge is visible.
-  colors: ['#FF7A00', '#FF7F0A', '#FF8F28', '#FFA751', '#FFC58A', '#FFE0C2', '#FFF4E9', '#FFFFFF'],
+  // The accent into the page background. The steps follow an ease curve, so no edge is visible.
+  colors: ['#FB542B', '#FC5D36', '#FF7452', '#FF9073', '#FFB49E', '#FFD6C7', '#FEEDE5', '#FBFAF5'],
   locations: [0, 0.16, 0.32, 0.47, 0.62, 0.77, 0.9, 1],
 } as const;

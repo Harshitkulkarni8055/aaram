@@ -123,8 +123,8 @@ const styles = StyleSheet.create({
   middle: { alignItems: 'center', gap: space.lg },
   timer: { fontVariant: ['tabular-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  stop: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: color.slate600, alignItems: 'center', justifyContent: 'center' },
-  stopPressed: { backgroundColor: color.slate700 },
-  stopOff: { backgroundColor: color.border },
+  stop: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: color.solid, alignItems: 'center', justifyContent: 'center' },
+  stopPressed: { backgroundColor: color.solidPressed },
+  stopOff: { backgroundColor: color.disabled },
   centred: { textAlign: 'center' },
 });

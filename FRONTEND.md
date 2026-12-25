@@ -70,7 +70,7 @@ The Notion page, the original prompt and the reference pictures differ in places
 
 ## 3. Look and feel
 
-**Keywords:** warm, calm, clear, tactile, soft white cards, sunrise orange, slate buttons, floating dark tab bar, fluid spring motion, generous spacing, large readable type, one-handed.
+**Keywords:** warm, calm, clear, tactile, soft white cards, warm red-orange accent, dove grey buttons, floating dark tab bar, fluid spring motion, generous spacing, large readable type, one-handed.
 
 **Avoid:** dashboard, admin panel, glassmorphism, neon, purple gradients, dense tables, tiny grey text, hamburger menu, decorative illustrations, emoji in the interface, more than one orange block per screen.
 
@@ -83,26 +83,28 @@ Do not copy the reference's emoji, calorie rings, thin light numerals or very sm
 
 ### 3.1 Colour tokens
 
-The orange, slate and near-black start from pixels sampled in the reference pictures. They were then adjusted so that text is readable.
+The page, border, accent, pale wood and grey are the chosen palette. The other shades are calculated from them so that text is readable.
 
 | Token | Hex | Use for |
 |---|---|---|
-| `bg` | `#FAF8F7` | Screen background |
+| `bg` | `#FBFAF5` | Screen background |
+| `wash` | `#F6F3EE` | Quiet neutral fill |
 | `surface` | `#FFFFFF` | Cards, sheets, inputs |
-| `border` | `#E8E4E1` | Card outlines and dividers |
-| `ink` | `#1F2430` | Main text, and icons on bright orange |
-| `muted` | `#5B6475` | Secondary text. Nothing lighter may carry text |
-| `brand50` | `#FFF1E8` | Selected row, soft highlight |
-| `brand300` | `#FF9A4E` | Gradient tail only |
-| `brand500` | `#FF6B1A` | Quick Note button, active marks, selected outline |
-| `brand600` | `#E8540C` | Pressed state of `brand500` |
-| `brand700` | `#C2410C` | Orange text and links, hero behind white text |
-| `brand800` | `#B93A0A` | Top of the hero |
-| `slate600` | `#4A5670` | Primary buttons, selected filter |
-| `slate700` | `#3B455B` | Pressed state of `slate600` |
-| `navBg` | `#17181C` | Tab bar and Quick Note panel |
-| `navTile` | `#2A2C33` | Tiles and the active item inside the bar |
-| `navText` | `#A9AFBC` | Inactive labels in the bar |
+| `border` | `#D8BCAB` | Warm beige. Card outlines and dividers |
+| `disabled` | `#EDE5DE` | Disabled button fill |
+| `ink` | `#1D1816` | Main text, and icons and text on the accent |
+| `muted` | `#6D6C6C` | Dove grey. Secondary text. Never on `brand200` |
+| `brand50` | `#F9EDE6` | Tab track, soft highlight panels |
+| `brand200` | `#F3DDBC` | Pale wood. Avatars, text highlight, pressed state of `brand50` |
+| `brand500` | `#FB542B` | Accent. Quick Note button, active marks, selected outline |
+| `brand600` | `#FF714E` | Pressed state of `brand500` |
+| `brand700` | `#784326` | Links and initials. Brown, so it is not mistaken for `critical` |
+| `solid` | `#6D6C6C` | Dove grey. Primary buttons, selected filter |
+| `solidPressed` | `#575554` | Pressed state of `solid` |
+| `navBg` | `#1B1816` | Tab bar and Quick Note panel |
+| `navTile` | `#302B29` | Tiles and the active item inside the bar |
+| `navPressed` | `#413C39` | Pressed tile |
+| `navText` | `#B4AEA9` | Inactive labels in the bar |
 | `navActive` | `#FFFFFF` | Active label and icon in the bar |
 
 **Status pairs.** Always put the text colour on its own background, with the icon and the word.
@@ -111,7 +113,7 @@ The orange, slate and near-black start from pixels sampled in the reference pict
 |---|---|---|---|---|
 | Confirmed, accepted, synced | `confirmed` `#0F7A5A` | `confirmedBg` `#E3F6EF` | `CircleCheck` | Confirmed |
 | Waiting for a nurse | `pending` `#8A5300` | `pendingBg` `#FFF4D6` | `Clock` | Needs confirmation |
-| Allergy, unacknowledged handover | `critical` `#B42318` | `criticalBg` `#FDECEA` | `TriangleAlert` | Allergy, or Handover not acknowledged |
+| Allergy, unacknowledged handover | `critical` `#B11538` | `criticalBg` `#FCECEC` | `TriangleAlert` | Allergy, or Handover not acknowledged |
 | Neutral information | `info` `#1D5FA8` | `infoBg` `#E8F1FB` | `Info` | Depends on context |
 | Care need | `care` `#6B3FA0` | `careBg` `#F2EBFA` | `HeartHandshake` | Care need |
 
@@ -119,25 +121,22 @@ The orange, slate and near-black start from pixels sampled in the reference pict
 
 | Pair | Ratio | Rule |
 |---|---|---|
-| `ink` on `bg` | 14.66 | Any text |
-| `muted` on `bg` | 5.63 | Any text |
-| White on `slate600` | 7.35 | Any text |
-| White on `brand800` / `brand700` | 5.72 / 5.18 | Any text |
-| `ink` on `brand500` | 5.45 | Icon and text on bright orange |
-| `navText` on `navBg` | 8.06 | Any text |
-| White on `brand600` | 3.68 | Not for text |
-| **White on `brand500`** | **2.85** | **Never. This is the most likely mistake** |
+| `ink` on `bg` | 16.82 | Any text |
+| `muted` on `bg` / `brand50` | 5.01 / 4.56 | Any text |
+| `brand700` on `bg` / `brand200` | 7.64 / 6.04 | Any text |
+| White on `solid` | 5.23 | Any text |
+| `ink` on `brand500` | 5.36 | Icon and text on the accent |
+| `navText` on `navBg` | 8.05 | Any text |
+| `muted` on `brand200` | 3.96 | Not for text |
+| **White on `brand500`** | **3.28** | **Never for text** |
 
 ### 3.2 Hero gradient
 
 Home only. Use `expo-linear-gradient`, top to bottom:
 
-```ts
-colors: [color.brand800, color.brand700, color.brand500, color.brand300, color.bg]
-locations: [0, 0.55, 0.75, 0.88, 1]
-```
+Use `heroGradient` from `src/theme/tokens.ts`. It runs from `brand500` into `bg` in eight eased steps and ends halfway down the Needs attention card.
 
-White text sits only in the top 55 per cent. To guarantee this at any font size, measure the text block with `onLayout` and set the hero height to `Math.max(220, (textBottom + 16) / 0.55)`. The first white card overlaps the bright part, so no text touches it.
+Text on it is `ink`, never white. `ink` measures at least 5.36 on every step.
 
 ### 3.3 Type
 
@@ -171,22 +170,23 @@ Rules:
 
 ```ts
 export const color = {
-  bg: '#FAF8F7', surface: '#FFFFFF', border: '#E8E4E1',
-  ink: '#1F2430', muted: '#5B6475',
-  brand50: '#FFF1E8', brand300: '#FF9A4E', brand500: '#FF6B1A',
-  brand600: '#E8540C', brand700: '#C2410C', brand800: '#B93A0A',
-  slate600: '#4A5670', slate700: '#3B455B', onDark: '#FFFFFF',
+  bg: '#FBFAF5', wash: '#F6F3EE', surface: '#FFFFFF', border: '#D8BCAB', disabled: '#EDE5DE',
+  ink: '#1D1816', muted: '#6D6C6C',
+  brand50: '#F9EDE6', brand200: '#F3DDBC', brand500: '#FB542B',
+  brand600: '#FF714E', brand700: '#784326',
+  solid: '#6D6C6C', solidPressed: '#575554', onDark: '#FFFFFF',
+  imageEdge: 'rgba(0,0,0,0.1)',
   confirmed: '#0F7A5A', confirmedBg: '#E3F6EF',
   pending: '#8A5300', pendingBg: '#FFF4D6',
-  critical: '#B42318', criticalBg: '#FDECEA',
+  critical: '#B11538', criticalBg: '#FCECEC',
   info: '#1D5FA8', infoBg: '#E8F1FB',
   care: '#6B3FA0', careBg: '#F2EBFA',
-  navBg: '#17181C', navTile: '#2A2C33', navText: '#A9AFBC', navActive: '#FFFFFF',
+  navBg: '#1B1816', navTile: '#302B29', navPressed: '#413C39', navText: '#B4AEA9', navActive: '#FFFFFF',
 } as const;
 
 export const shadow = {
-  card: '0 4px 16px rgba(31,36,48,0.06)',
-  nav: '0 8px 24px rgba(31,36,48,0.24)',
+  card: '0 4px 16px rgba(29,24,22,0.06)',
+  nav: '0 8px 24px rgba(29,24,22,0.24)',
 } as const; // use with the boxShadow style
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
@@ -209,7 +209,7 @@ The template is light mode only. The bar stays dark on every screen.
 
 These replace any older text in this file that disagrees.
 
-- **Hero:** pure orange `#FF7A00` eases into white and ends halfway down the Needs attention card. Text on it is `ink`, never white. There is no brown or dark orange in it.
+- **Hero:** the accent `#FB542B` eases into `bg` and ends halfway down the Needs attention card. Text on it is `ink`, never white. There is no brown or dark orange in it.
 - **My patients on Home:** one or two patients fill the row. Three or more scroll, with part of the next card showing.
 - **Bar:** 64 high, icons only. The + grows it upward: patients, then Record voice, Type note and Hand over, then the same tabs with their names. Tiles are never disabled; with no patient chosen, the next screen asks who it is for.
 - **Rooms:** `patient.room` is empty until a nurse writes it on the patient page. No codes are invented. Patients the nurse cannot open show their room, or initials such as "Patient KI".
@@ -627,7 +627,7 @@ npx eas-cli@latest build --platform android --profile preview
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FF6B1A", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      ["expo-splash-screen", { "backgroundColor": "#FB542B", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
       ["expo-image-picker", {
         "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
         "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",
@@ -742,7 +742,7 @@ Question it answers: **"What changed, and who needs me first?"** The answer must
 │ Not for clinical use.            │
 ├──────────────────────────────────┤
 │▓ Good evening, Asha          (A)▓│  Hero, white text on
-│▓ 2 patients · 2 need attention  ▓│  brand800 → brand700
+│▓ 2 patients · 2 need attention  ▓│  brand500 → bg
 │░░░░░░░░ gradient fades ░░░░░░░░░░│
 │ ┌──────────────────────────────┐ │  white card overlaps hero
 │ │ Needs attention            2 │ │
@@ -777,7 +777,7 @@ Blocks, in this order:
    - Line 1, `title`, white: `Good morning, {firstName}` before 12:00, `Good afternoon, {firstName}` before 17:00, otherwise `Good evening, {firstName}`.
    - Line 2, `body`, white: `{n} patients · {m} need attention`. `m` counts patients with at least one item; the card count and the Home badge count items. Use `1 patient` and `1 needs attention` for singular. When m is 0: `{n} patients · All caught up`.
    - Right: a 48 dp avatar button that opens `/profile`.
-   - Keep both text lines and the avatar on the brand800 → brand700 part. The lighter fade starts at least 16 dp below the last text line.
+   - Keep both text lines and the avatar on the gradient, in `ink`, which is readable on every step of it.
 3. **Needs attention card.** Surface card, radius `lg`, overlapping the hero by 32 dp.
    - Header: `Needs attention` (`heading`) and a count.
    - Order: unacknowledged handovers first, then pending flags; newest first within each group.
@@ -861,7 +861,7 @@ Question it answers: **"What do I need to know about this person right now?"**
 
 - This is a stack screen above the tabs, but it keeps the floating nav and Quick Note circle. Tapping Quick Note here preselects this patient. Do not add another add-note button.
 - Back returns to the previous screen. If there is no history, go to My Patients.
-- SegmentedTabs: 48 dp high, brand50 track, white selected segment with slate600 text and a 2 dp brand500 underline. Show 2 segments when `isDementia` is false; do not show a disabled People segment.
+- SegmentedTabs: 48 dp high, brand50 track, white selected segment with ink text and a 2 dp brand500 underline. Show 2 segments when `isDementia` is false; do not show a disabled People segment.
 - Changing tabs updates the `tab` param without adding a history entry, so Back leaves the patient in one tap.
 - Unassigned patient opened by a direct link: show only name, bed and `Details restricted: assigned nurses only`. No tabs.
 
@@ -891,7 +891,7 @@ Question it answers: **"What do I need to know about this person right now?"**
 │ │ Hard of hearing, left ear    │ │
 ```
 
-1. **Needs confirmation** (only when pending flags exist). pendingBg card, pending icon and heading. Each item shows quoted text, `{category} · {author}, {time}` and a slate600 `Review` button, 48 dp, that opens the ConfirmSheet.
+1. **Needs confirmation** (only when pending flags exist). pendingBg card, pending icon and heading. Each item shows quoted text, `{category} · {author}, {time}` and a solid `Review` button, 48 dp, that opens the ConfirmSheet.
 2. **Medical.** Confirmed flags only.
    - StatusPill `Confirmed`, category, original text (`bodyStrong`), `Confirmed by {name} on {date}`, `View source note`.
    - Order: allergies, medication, then other. Allergy uses the critical icon and the word `Allergy`.
@@ -927,7 +927,7 @@ Empty states: `No confirmed medical information.` · `No confirmed preferences y
    - Title `What changed since last shift`; caption `Since {time} · {n} notes`. Get the time from `sinceForPatient` and the notes from `changesSince` (11.3).
    - List each proposal from those notes: original text, category, status. Pending items come first. Cap at 5, then `See all notes below`.
    - Notes that have no proposals appear as their original text.
-   - Primary button `Acknowledge handover`, slate600, 56 dp, full width. Show it only when this patient has an unacknowledged handover.
+   - Primary button `Acknowledge handover`, solid, 56 dp, full width. Show it only when this patient has an unacknowledged handover.
    - Acknowledged state: swap the button for the confirmed line `✓ Acknowledged by {name}, {time}`, and use surface instead of brand50. The list then becomes `Nothing new since last shift.`, because the starting time has moved. The notes stay in the timeline below.
 2. **Notes**, newest first, grouped under `Today`, `Yesterday` or the date. NoteCard, full variant: author, time, language, voice or typed icon with word, full original text, sync state, then a chip per proposal reading `{category} · {status}`. The status words are always `Confirmed`, `Needs confirmation` or `Not correct`.
 3. **Handover history**, collapsed by default. Rows read `Shift ended {time} · Acknowledged by {name}` or `Shift ended {time} · Not acknowledged`.
@@ -1095,8 +1095,8 @@ Build these once in `src/components/` and reuse them. Do not restyle them per sc
 | `StatusPill` | Icon + word, `caption`, radius `pill`, height 28. Variants in the table below. |
 | `CategoryChip` | Category icon + word on its tint: Preference confirmedBg, Avoid criticalBg, Care need careBg, Medication infoBg, Allergy criticalBg, Other `color.bg` with border. Lucide icons: `Heart`, `Ban`, `HeartHandshake`, `Pill`, `TriangleAlert`, `StickyNote`. |
 | `NoteCard` | Compact: patient, bed, time, 2-line text, author, language. Full: adds full text, source, sync state, proposal chips. |
-| `PrimaryButton` | slate600, white `bodyStrong`, height 56, radius `pill`. Pressed: slate700 and scale 0.98. Disabled: border colour fill with muted text. |
-| `SecondaryButton` | Surface, 1.5 dp slate600 border, slate600 text, height 56. |
+| `PrimaryButton` | solid, white `bodyStrong`, height 56, radius `pill`. Pressed: solidPressed and scale 0.98. Disabled: `disabled` fill with muted text. |
+| `SecondaryButton` | Surface, 1.5 dp solid border, solid text, height 56. |
 | `BottomSheet` | Built on React Native `Modal` (transparent, `onRequestClose` closes it), so it sits above the nav. Surface, top radius `lg`, grab handle, ink scrim at 48%. Closes by swipe, scrim tap, Android Back or the Close button. |
 | `Toast` | One `<ToastHost />` in `app/_layout.tsx`, after `FloatingNav`. Ink fill, white text, sits 16 dp above the nav, 3 s, or 5 s with Undo. Announced to screen readers. |
 | `EmptyState` | 40 dp icon in brand500, `heading` line, optional `body` line, optional one button. |
@@ -1178,7 +1178,7 @@ Show the patient name and bed ID in the header of every step. This is the wrong-
 │           0:12               │  32/40, tabular numbers
 │      ● Recording             │  critical red dot + words
 │                              │
-│         (  ■ Stop  )         │  88 circle, slate600
+│         (  ■ Stop  )         │  88 circle, solid
 │   Demo: the microphone is    │
 │   off. Nothing is recorded.  │  muted 14/20
 └──────────────────────────────┘
