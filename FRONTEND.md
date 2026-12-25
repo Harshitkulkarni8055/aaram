@@ -141,7 +141,7 @@ White text sits only in the top 55 per cent. To guarantee this at any font size,
 
 ### 3.3 Type
 
-Use Noto Sans, because one family covers English, Hindi and Telugu. Load `@expo-google-fonts/noto-sans`, `noto-sans-devanagari` and `noto-sans-telugu`. Load Noto Sans at 400, 500, 600 and 700, and the other two at 400 and 600. Hold the splash screen until they load.
+Use Barlow for English. It has no Hindi or Telugu letters, so those use Noto Sans Devanagari and Noto Sans Telugu. Load `@expo-google-fonts/barlow`, `noto-sans-devanagari` and `noto-sans-telugu`. Load Barlow at 400, 500, 600 and 700, and the other two at 400 and 600. Hold the splash screen until they load.
 
 | Style | Size / line | Weight | Use for |
 |---|---|---|---|
@@ -157,7 +157,7 @@ Rules:
 - Nothing is smaller than 13. Care information is never smaller than 16.
 - Allow system font scaling. Cap it only inside the tab bar and its panel, as section 5 says. Let everything else grow and wrap.
 - Never cut off an allergy, a medication or a patient's name with an ellipsis.
-- With custom fonts on Android, set the weight through the font family name (`NotoSans_600SemiBold`), not `fontWeight`.
+- With custom fonts on Android, set the weight through the font family name (`Barlow_600SemiBold`), not `fontWeight`.
 
 ### 3.4 Space, shape and depth
 
@@ -194,12 +194,12 @@ export const radius = { sm: 12, md: 16, lg: 24, pill: 999 } as const;
 export const tap = { min: 48, primary: 56 } as const;
 
 export const type = {
-  display: { fontFamily: 'NotoSans_700Bold', fontSize: 32, lineHeight: 40 },
-  title: { fontFamily: 'NotoSans_700Bold', fontSize: 24, lineHeight: 32 },
-  heading: { fontFamily: 'NotoSans_600SemiBold', fontSize: 18, lineHeight: 26 },
-  body: { fontFamily: 'NotoSans_400Regular', fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: 'NotoSans_600SemiBold', fontSize: 16, lineHeight: 24 },
-  caption: { fontFamily: 'NotoSans_500Medium', fontSize: 13, lineHeight: 18 },
+  display: { fontFamily: 'Barlow_700Bold', fontSize: 32, lineHeight: 40 },
+  title: { fontFamily: 'Barlow_700Bold', fontSize: 24, lineHeight: 32 },
+  heading: { fontFamily: 'Barlow_600SemiBold', fontSize: 18, lineHeight: 26 },
+  body: { fontFamily: 'Barlow_400Regular', fontSize: 16, lineHeight: 24 },
+  bodyStrong: { fontFamily: 'Barlow_600SemiBold', fontSize: 16, lineHeight: 24 },
+  caption: { fontFamily: 'Barlow_500Medium', fontSize: 13, lineHeight: 18 },
 } as const;
 ```
 
@@ -286,7 +286,7 @@ In `app/_layout.tsx`, make `<GestureHandlerRootView style={{ flex: 1 }}>` the ou
 | Tab item | equal flex, 64 high, content top-aligned with 6 top padding |
 | Tab icon | 22, stroke 2 |
 | Icon to label gap | 2 |
-| Label | Noto Sans SemiBold 13 / line height 16, centred, up to 2 lines |
+| Label | Barlow SemiBold 13 / line height 16, centred, up to 2 lines |
 | Quick Note circle | 64 × 64, radius 999, bottom edge 6 above the pill's bottom edge |
 | Plus icon | 28, stroke 2.5 |
 | Pill | `navBg` fill, 1px `navTile` border |
@@ -323,7 +323,7 @@ The panel is the same view as the pill. Its left, right and bottom edges stay fi
 | Width | same as the pill (264 on a 360dp phone) |
 | Height | `280 + Math.round(106 * (Math.min(fontScale, 1.3) - 1))` |
 | Radius / padding | 24 / 16 |
-| Heading | Noto Sans Bold 18 / 24, `navActive` |
+| Heading | Barlow Bold 18 / 24, `navActive` |
 | Heading to patients | 12 |
 | Patient choice | 80 wide, 8 gap, 98 high |
 | Avatar | 56 circle with initials, 4 below it |
@@ -542,7 +542,7 @@ Expo SDK 58 sets these versions. Install them with `npx expo install`. Do **not*
 | `react-native-safe-area-context` | ~5.11.1 | `expo-keep-awake` | ~58.0.4 |
 | `typescript` | ~6.0.3 | | |
 
-Not managed by Expo: `zustand` 5.1.1, `lucide-react-native` 1.96.0, and `@expo-google-fonts/noto-sans`, `noto-sans-devanagari` and `noto-sans-telugu` at 0.4.2.
+Not managed by Expo: `zustand` 5.1.1, `lucide-react-native` 1.96.0, `@expo-google-fonts/barlow` 0.4.1, and `@expo-google-fonts/noto-sans-devanagari` and `noto-sans-telugu` at 0.4.2.
 
 `react-dom` 19.3.0 is pinned only so that npm can resolve Expo Router's dependencies. Without it, later installs fail with `ERESOLVE`. It must match the `react` version. The app never imports it.
 
@@ -563,7 +563,7 @@ npm install react-dom@19.3.0
 npx expo install expo-router react-native-reanimated react-native-worklets react-native-gesture-handler react-native-safe-area-context react-native-screens react-native-svg expo-linking expo-constants expo-status-bar expo-font expo-splash-screen expo-haptics expo-image expo-image-picker expo-linear-gradient expo-keep-awake
 ```
 ```powershell
-npm install zustand@5.1.1 lucide-react-native@1.96.0 "@expo-google-fonts/noto-sans@0.4.2" "@expo-google-fonts/noto-sans-devanagari@0.4.2" "@expo-google-fonts/noto-sans-telugu@0.4.2"
+npm install zustand@5.1.1 lucide-react-native@1.96.0 "@expo-google-fonts/barlow@0.4.1" "@expo-google-fonts/noto-sans-devanagari@0.4.2" "@expo-google-fonts/noto-sans-telugu@0.4.2"
 ```
 ```powershell
 npm install --save-dev vitest
