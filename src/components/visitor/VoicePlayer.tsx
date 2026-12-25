@@ -39,7 +39,7 @@ export function VoicePlayer({ uri, ms, name }: Props) {
         <View style={styles.circle}>
           {status.playing
             ? <Pause size={22} strokeWidth={2} color={color.ink} fill={color.ink} />
-            : <Play size={22} strokeWidth={2} color={color.ink} fill={color.ink} />}
+            : <Play size={22} strokeWidth={2} color={color.ink} fill={color.ink} style={styles.play} />}
         </View>
         <View style={styles.middle}>
           <AppText variant="bodyStrong">{label}</AppText>
@@ -61,6 +61,7 @@ const styles = StyleSheet.create({
   },
   pressed: { backgroundColor: color.brand200 },
   circle: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: color.brand500, alignItems: 'center', justifyContent: 'center' },
+  play: { marginLeft: 2 }, // a triangle looks centred slightly towards its point
   middle: { flex: 1, gap: space.xs },
   track: { height: 4, borderRadius: radius.pill, backgroundColor: color.brand200, overflow: 'hidden' },
   fill: { height: 4, borderRadius: radius.pill, backgroundColor: color.brand700 },

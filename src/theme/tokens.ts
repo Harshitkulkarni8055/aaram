@@ -4,6 +4,7 @@ export const color = {
   brand50: '#FFF1E6', brand200: '#FFD3AD', brand500: '#FF7A00',
   brand600: '#F06E00', brand700: '#B84700',
   slate600: '#4A5670', slate700: '#3B455B', onDark: '#FFFFFF',
+  imageEdge: 'rgba(0,0,0,0.1)',
   confirmed: '#0F7A5A', confirmedBg: '#E3F6EF',
   pending: '#8A5300', pendingBg: '#FFF4D6',
   critical: '#B42318', criticalBg: '#FDECEA',

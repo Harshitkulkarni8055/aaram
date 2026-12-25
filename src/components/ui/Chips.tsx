@@ -108,7 +108,7 @@ export function CategoryPicker({ value, onChange }: { value: Category | null; on
 const styles = StyleSheet.create({
   pill: {
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, minHeight: 28, maxWidth: '100%',
-    paddingHorizontal: 10, paddingVertical: space.xs, borderRadius: radius.pill,
+    paddingLeft: 8, paddingRight: 10, paddingVertical: space.xs, borderRadius: radius.pill,
   },
   shrink: { flexShrink: 1 },
   outlined: { borderWidth: 1, borderColor: color.border },

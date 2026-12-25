@@ -1,10 +1,10 @@
-import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { AppText, Avatar, cardStyle, categoryLook, Chevron, Divider, NoteText, Press, TodoPill } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Note, Patient } from '@/data/types';
 import type { Fact } from '@/lib/facts';
 import { firstName, formatStampInline, withRoom } from '@/lib/format';
-import { space } from '@/theme';
+import { color, noteType, space } from '@/theme';
 
 type CompactProps = { patient: Patient; todo: number; onPress: () => void };
 type TileProps = CompactProps & { style?: StyleProp<ViewStyle> };
@@ -60,11 +60,14 @@ export function PatientCard({ patient, todo, facts, latest, author, onPress }: P
   );
 }
 
+// The icon is quiet and sits in a box as tall as the first line of text, so it stays centred on it in every script and text size.
 export function FactLine({ fact }: { fact: Fact }) {
-  const { icon: Icon, fg } = categoryLook[fact.proposal.category];
+  const { icon: Icon } = categoryLook[fact.proposal.category];
+  const { fontScale } = useWindowDimensions();
+  const height = noteType[fact.note.language].regular.lineHeight * fontScale;
   return (
     <View style={styles.fact}>
-      <Icon size={24} strokeWidth={2} color={fg} />
+      <View style={[styles.factIcon, { height }]}><Icon size={18} strokeWidth={2} color={color.muted} /></View>
       <NoteText text={fact.proposal.text} language={fact.note.language} style={styles.flex} />
     </View>
   );
@@ -78,5 +81,7 @@ const styles = StyleSheet.create({
   names: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
   facts: { gap: space.sm },
   fact: { flexDirection: 'row', gap: space.sm },
+  // Lowercase letters sit a little below the middle of the line, so the icon does too.
+  factIcon: { justifyContent: 'center', transform: [{ translateY: 1 }] },
   bottom: { flexDirection: 'row', alignItems: 'center' },
 });

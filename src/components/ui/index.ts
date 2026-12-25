@@ -4,6 +4,7 @@ export * from './BottomSheet';
 export * from './Buttons';
 export * from './category';
 export * from './Chips';
+export * from './FormFooter';
 export * from './Layout';
 export * from './Press';
 export * from './NotFound';
