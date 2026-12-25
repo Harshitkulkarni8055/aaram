@@ -1,10 +1,10 @@
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { Square } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { ChoosePatient } from '@/components/note/ChoosePatient';
 import { LanguageChips } from '@/components/note/LanguageChips';
-import { RecordDot, Waveform } from '@/components/note/Waveform';
+import { RecordDot, useSoundLevels, Waveform } from '@/components/note/Waveform';
 import { AppText, AskSheet, Press, Screen, ScreenHeader, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
@@ -26,10 +26,11 @@ export default function RecordRoute() {
   return patient ? <Recorder key={patient.id} patient={patient} /> : <ChoosePatient />;
 }
 
-// Simulated. Nothing here touches the microphone.
+// Simulated. The microphone only moves the waves. Nothing is recorded.
 function Recorder({ patient }: { patient: Patient }) {
   const router = useRouter();
   const leave = useLeave();
+  const focused = useIsFocused();
   const nurse = useCurrentNurse();
   const [language, setLanguage] = useState<Language>(nurse.languages[0]);
   const [elapsed, setElapsed] = useState(0);
@@ -46,7 +47,8 @@ function Recorder({ patient }: { patient: Patient }) {
     return () => sub.remove();
   }, []);
 
-  const running = recording && active && !ask;
+  const running = recording && active && focused && !ask;
+  const { levels, listening } = useSoundLevels(running);
   useEffect(() => {
     if (!running) return;
     let last = Date.now();
@@ -68,7 +70,8 @@ function Recorder({ patient }: { patient: Patient }) {
   useEffect(() => { if (elapsed >= LIMIT) stop(); }, [elapsed]);
 
   useEffect(() => {
-    if (recording || !finished.current) return;
+    // Another screen may have opened on top. Wait, so this note never lands on it.
+    if (recording || !finished.current || !focused) return;
     const timer = setTimeout(() => {
       const { startDraft, updateDraft } = useAppStore.getState();
       startDraft(patient.id, 'voice', language);
@@ -76,7 +79,7 @@ function Recorder({ patient }: { patient: Patient }) {
       router.replace('/note/review');
     }, 600);
     return () => clearTimeout(timer);
-  }, [recording, language, patient.id, router]);
+  }, [recording, focused, language, patient.id, router]);
 
   const settled = elapsed >= SETTLE;
   return (
@@ -84,7 +87,7 @@ function Recorder({ patient }: { patient: Patient }) {
       <ScrollView contentContainerStyle={styles.body}>
         <LanguageChips value={language} onChange={setLanguage} disabled={settled} />
         <View style={styles.middle}>
-          <Waveform running={running} />
+          <Waveform levels={levels} />
           <AppText variant="hero" maxFontSizeMultiplier={1} style={styles.timer} accessibilityRole="timer">{formatTimer(elapsed)}</AppText>
           <View style={styles.status} accessibilityLiveRegion="polite">
             {recording ? <RecordDot /> : null}
@@ -102,7 +105,7 @@ function Recorder({ patient }: { patient: Patient }) {
           <Square size={24} strokeWidth={2} color={settled && recording ? color.onDark : color.muted} fill={settled && recording ? color.onDark : color.muted} />
           <AppText variant="bodyStrong" tone={settled && recording ? 'onDark' : 'muted'} maxFontSizeMultiplier={1.3}>{copy.note.stop}</AppText>
         </Press>
-        <AppText tone="muted" style={styles.centred}>{copy.note.micOff}</AppText>
+        <AppText tone="muted" style={styles.centred}>{listening ? copy.note.micOn : copy.note.micOff}</AppText>
       </ScrollView>
       <AskSheet
         visible={!!ask}

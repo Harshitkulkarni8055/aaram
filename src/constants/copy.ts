@@ -153,6 +153,7 @@ export const copy = {
     whoFor: 'Who is this note about?', voiceTitle: 'Voice note', typedTitle: 'Typed note', reviewTitle: 'Review note',
     language: 'Note language', recording: 'Recording', stop: 'Stop', preparing: 'Preparing transcript…',
     micOff: 'Demo: the microphone is off. Nothing is recorded.',
+    micOn: 'Demo: the microphone only moves the waves. Nothing is recorded.',
     placeholder: 'What did you notice?', review: 'Review note',
     characters: (n: number, max: number) => `${n} of ${max} characters`,
     original: 'Original note', recordAgain: 'Record again', says: 'What this note says',
