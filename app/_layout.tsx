@@ -53,4 +53,5 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({ root: { flex: 1 } });
+// The colour shows behind screens while they slide. Without it, going back flashes white.
+const styles = StyleSheet.create({ root: { flex: 1, backgroundColor: color.bg } });
