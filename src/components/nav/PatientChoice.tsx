@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check } from '@/components/icons';
 import { type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Avatar } from '@/components/ui/Avatar';
 import { Press } from '@/components/ui/Press';
@@ -33,11 +33,11 @@ const styles = StyleSheet.create({
     alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, borderRadius: radius.md, borderWidth: 2,
     borderColor: color.navTile, backgroundColor: color.navTile,
   },
-  chosen: { borderColor: color.brand500 },
+  chosen: { borderColor: color.accent },
   pressed: { backgroundColor: color.navPressed },
   tick: {
     position: 'absolute', right: -4, bottom: -4, width: 20, height: 20, borderRadius: radius.pill,
-    backgroundColor: color.brand500, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center',
   },
   name: { ...navType.name, color: color.navActive, marginTop: 4 },
   room: { ...navType.bed, color: color.navText },

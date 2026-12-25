@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Keyboard, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { space } from '@/theme';
+import { color, space } from '@/theme';
 
 function useKeyboardOpen() {
   const [open, setOpen] = useState(() => Keyboard.isVisible());
@@ -27,5 +27,5 @@ export function FormFooter({ children, hideWhileTyping = false }: { children: Re
 }
 
 const styles = StyleSheet.create({
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.sm },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.sm, borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg },
 });

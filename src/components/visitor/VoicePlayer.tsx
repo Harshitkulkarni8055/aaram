@@ -1,5 +1,5 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { Pause, Play } from 'lucide-react-native';
+import { Pause, Play } from '@/components/icons';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Press } from '@/components/ui';
@@ -38,8 +38,8 @@ export function VoicePlayer({ uri, ms, name }: Props) {
       <Press onPress={toggle} accessibilityLabel={label} style={styles.player} pressedStyle={styles.pressed}>
         <View style={styles.circle}>
           {status.playing
-            ? <Pause size={22} strokeWidth={2} color={color.ink} fill={color.ink} />
-            : <Play size={22} strokeWidth={2} color={color.ink} fill={color.ink} style={styles.play} />}
+            ? <Pause size={22} strokeWidth={2} color={color.onDark} fill={color.onDark} />
+            : <Play size={22} strokeWidth={2} color={color.onDark} fill={color.onDark} style={styles.play} />}
         </View>
         <View style={styles.middle}>
           <AppText variant="bodyStrong">{label}</AppText>
@@ -57,13 +57,13 @@ export function VoicePlayer({ uri, ms, name }: Props) {
 const styles = StyleSheet.create({
   player: {
     minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, paddingRight: space.lg,
-    borderRadius: radius.pill, backgroundColor: color.brand50,
+    borderRadius: radius.pill, backgroundColor: color.soft,
   },
-  pressed: { backgroundColor: color.brand200 },
-  circle: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: color.brand500, alignItems: 'center', justifyContent: 'center' },
+  pressed: { backgroundColor: color.highlight },
+  circle: { width: 48, height: 48, borderRadius: radius.pill, backgroundColor: color.primary, alignItems: 'center', justifyContent: 'center' },
   play: { marginLeft: 2 }, // a triangle looks centred slightly towards its point
   middle: { flex: 1, gap: space.xs },
-  track: { height: 4, borderRadius: radius.pill, backgroundColor: color.brand200, overflow: 'hidden' },
-  fill: { height: 4, borderRadius: radius.pill, backgroundColor: color.brand700 },
+  track: { height: 4, borderRadius: radius.pill, backgroundColor: color.highlight, overflow: 'hidden' },
+  fill: { height: 4, borderRadius: radius.pill, backgroundColor: color.primary },
   time: { fontVariant: ['tabular-nums'] },
 });

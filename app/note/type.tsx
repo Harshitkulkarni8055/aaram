@@ -1,9 +1,9 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { ScrollView, StyleSheet, TextInput } from 'react-native';
 import { ChoosePatient } from '@/components/note/ChoosePatient';
 import { LanguageChips } from '@/components/note/LanguageChips';
-import { AppText, AskSheet, FormFooter, PrimaryButton, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, AskSheet, FormFooter, PrimaryButton, Screen, ScreenHeader, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient } from '@/data/types';
 import { withRoom } from '@/lib/format';
@@ -38,9 +38,7 @@ function TypeNote({ patient }: { patient: Patient }) {
   usePreventRemove(hasText && !discarding, ({ repeat }) => setAsk({ repeat }));
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={copy.note.typedTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />
+    <Screen form header={<ScreenHeader title={copy.note.typedTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <LanguageChips value={language} onChange={(l) => updateDraft({ language: l })} />
           <TextInput
@@ -62,7 +60,6 @@ function TypeNote({ patient }: { patient: Patient }) {
         <FormFooter>
           <PrimaryButton label={copy.note.review} disabled={!hasText} onPress={() => router.push('/note/review')} />
         </FormFooter>
-      </KeyboardAvoidingView>
       <AskSheet
         visible={!!ask}
         title={copy.note.discardTitle}
@@ -78,9 +75,9 @@ function TypeNote({ patient }: { patient: Patient }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { padding: space.lg, gap: space.lg },
+  body: { padding: space.lg, paddingTop: underHeader, gap: space.lg },
   input: {
-    minHeight: 200, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.border,
+    minHeight: 200, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.field,
     backgroundColor: color.surface, color: color.ink,
   },
 });

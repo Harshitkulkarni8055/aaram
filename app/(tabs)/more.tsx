@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { Check } from 'lucide-react-native';
+import { ArrowLeftRight, Check, CloudOff, History, type LucideIcon, RotateCcw, UsersRound } from '@/components/icons';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
-import { AppText, AskSheet, Avatar, BottomSheet, Card, cardStyle, Chevron, Press, Screen, SectionTitle } from '@/components/ui';
+import { AppText, AskSheet, Avatar, BottomSheet, BrandHeader, Chevron, Press, PrimaryButton, Screen, SectionTitle, underHeader } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import type { Nurse } from '@/data/types';
 import { firstName } from '@/lib/format';
@@ -37,29 +37,29 @@ export default function More() {
   };
 
   return (
-    <Screen>
+    <Screen
+      header={(
+        <BrandHeader
+          big
+          eyebrow={copy.more.title}
+          title={firstName(nurse.name)}
+          subtitle={spoken(nurse)}
+          end={(
+            <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile}>
+              <Avatar name={nurse.name} size={48} />
+            </Press>
+          )}
+        />
+      )}
+    >
       <ScrollView ref={scroll} contentContainerStyle={[styles.list, { paddingBottom: inset }]}>
-        <AppText variant="title" accessibilityRole="header">{copy.more.title}</AppText>
-        <Press onPress={() => router.push('/profile')} style={[cardStyle(), styles.row]}>
-          <Avatar name={nurse.name} size={48} />
-          <View style={styles.flex}>
-            <AppText variant="heading">{firstName(nurse.name)}</AppText>
-            <AppText tone="muted">{spoken(nurse)}</AppText>
-          </View>
-          <Chevron />
-        </Press>
-
-        <View style={styles.section}>
-          <SectionTitle>{copy.more.shift}</SectionTitle>
-          <Card style={styles.rows}>
-            <Row label={copy.handover.action} onPress={() => router.push('/handover')} end={<Chevron />} />
-          </Card>
-        </View>
+        <PrimaryButton icon={ArrowLeftRight} label={copy.handover.action} onPress={() => router.push('/handover')} />
 
         <View style={styles.section}>
           <SectionTitle>{copy.more.sync}</SectionTitle>
-          <Card>
+          <View style={styles.sync}>
             <View style={styles.row}>
+              <CloudOff size={24} strokeWidth={2} color={color.primary} />
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{copy.more.offline}</AppText>
                 <AppText tone="muted">{offline ? copy.more.offlineOn : copy.more.offlineOff}</AppText>
@@ -71,24 +71,24 @@ export default function More() {
                   accessibilityRole="switch"
                   accessibilityLabel={copy.more.offline}
                   accessibilityState={{ checked: offline }}
-                  trackColor={{ true: color.slate600, false: color.border }}
+                  trackColor={{ true: color.primary, false: color.border }}
                   thumbColor={color.surface}
                 />
               </View>
             </View>
             <AppText tone="muted">{copy.home.sync(local, notes.length - local)}</AppText>
-          </Card>
+          </View>
         </View>
 
         <View style={styles.section}>
           <SectionTitle>{copy.more.tools}</SectionTitle>
-          <Card style={styles.rows}>
-            <Row label={copy.more.switchNurse} onPress={() => setPicking(true)} end={<Chevron />} />
+          <View>
+            <Row icon={UsersRound} label={copy.more.switchNurse} onPress={() => setPicking(true)} end={<Chevron />} />
             <View style={styles.line} />
-            <Row label={copy.more.audit} onPress={() => router.push('/audit')} end={<Chevron />} />
+            <Row icon={History} label={copy.more.audit} onPress={() => router.push('/audit')} end={<Chevron />} />
             <View style={styles.line} />
-            <Row label={copy.more.reset} hint={copy.more.resetHint} tone="critical" onPress={() => setResetting(true)} />
-          </Card>
+            <Row icon={RotateCcw} label={copy.more.reset} hint={copy.more.resetHint} tone="critical" onPress={() => setResetting(true)} />
+          </View>
         </View>
         <View>
           <AppText variant="caption" tone="muted">{copy.banner}</AppText>
@@ -118,7 +118,7 @@ export default function More() {
                 <AppText variant="bodyStrong">{n.name}</AppText>
                 <AppText tone="muted">{spoken(n)}</AppText>
               </View>
-              {on ? <Check size={24} strokeWidth={2} color={color.brand700} /> : null}
+              {on ? <Check size={24} strokeWidth={2} color={color.primary} /> : null}
             </Press>
           );
         })}
@@ -136,11 +136,12 @@ export default function More() {
   );
 }
 
-type RowProps = { label: string; onPress: () => void; hint?: string; tone?: 'ink' | 'critical'; end?: ReactNode };
+type RowProps = { icon: LucideIcon; label: string; onPress: () => void; hint?: string; tone?: 'ink' | 'critical'; end?: ReactNode };
 
-function Row({ label, onPress, hint, tone = 'ink', end }: RowProps) {
+function Row({ icon: Icon, label, onPress, hint, tone = 'ink', end }: RowProps) {
   return (
     <Press onPress={onPress} accessibilityLabel={label} accessibilityHint={hint} style={styles.row}>
+      <Icon size={24} strokeWidth={2} color={tone === 'critical' ? color.critical : color.primary} />
       <AppText variant="bodyStrong" tone={tone} style={styles.flex}>{label}</AppText>
       {end}
     </Press>
@@ -148,10 +149,10 @@ function Row({ label, onPress, hint, tone = 'ink', end }: RowProps) {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: space.lg, gap: space.xxl },
+  list: { paddingHorizontal: space.lg, paddingTop: underHeader, gap: space.xxxl },
   section: { gap: space.sm },
-  row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  rows: { paddingVertical: space.xs },
+  sync: { gap: space.sm },
+  row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
   switch: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   line: { height: 1, backgroundColor: color.border },

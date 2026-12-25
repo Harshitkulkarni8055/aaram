@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { Camera, Check, Image as ImageIcon } from 'lucide-react-native';
+import { Camera, Check, Image as ImageIcon } from '@/components/icons';
 import { type ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
-import { AppText, AskSheet, ChoiceChips, FormFooter, NotFound, Press, PrimaryButton, Screen, ScreenHeader, SecondaryButton } from '@/components/ui';
+import { ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
+import { AppText, AskSheet, Card, ChoiceChips, FormFooter, NotFound, Press, PrimaryButton, Screen, ScreenHeader, SecondaryButton, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient, Visitor } from '@/data/types';
 import { VoiceRecorder, type Voice } from '@/components/visitor/VoiceRecorder';
@@ -111,108 +111,111 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={visitor ? t.editTitle : t.title} subtitle={withRoom(patient)} icon="close" onBack={leave} />
+    <Screen form header={<ScreenHeader title={visitor ? t.editTitle : t.title} subtitle={withRoom(patient)} icon="close" onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-          <Field
-            label={t.name}
-            value={name}
-            onChangeText={setName}
-            maxLength={60}
-            autoCapitalize="words"
-            onBlur={() => setTouched((s) => ({ ...s, name: true }))}
-            error={touched.name && !cleanName ? t.nameError : undefined}
-          />
-          <View style={styles.gap}>
-            <AppText variant="bodyStrong">{t.relationship}</AppText>
-            <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={t.relationship}>
-              <ChoiceChips options={t.relationships.map((r) => ({ value: r, label: r }))} value={choice} onChange={setChoice} />
-            </View>
-            {choice === OTHER ? (
-              <Field
-                label={t.relationshipOther}
-                value={other}
-                onChangeText={setOther}
-                maxLength={60}
-                onBlur={() => setTouched((s) => ({ ...s, other: true }))}
-                error={touched.other && !relationship ? t.relationshipError : undefined}
-              />
-            ) : null}
-          </View>
-          <Field
-            label={t.purpose}
-            prefix={t.purposePrefix}
-            help={t.purposeHelp}
-            value={purpose}
-            onChangeText={setPurpose}
-            maxLength={80}
-            autoCapitalize="none"
-            onBlur={() => setTouched((s) => ({ ...s, purpose: true }))}
-            error={touched.purpose && !cleanPurpose ? t.purposeError : touched.purpose && vague ? t.purposeVague : undefined}
-          >
-            <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={t.purpose}>
-              <ChoiceChips options={t.purposes.map((p) => ({ value: p, label: p }))} value={cleanPurpose} onChange={setPurpose} />
-            </View>
-          </Field>
-          {worded ? (
-            <View style={styles.preview} accessibilityLiveRegion="polite">
-              <AppText variant="bodyStrong">{t.preview(firstName(patient.name))}</AppText>
-              <AppText variant="heading">{copy.people.promptText(cleanName, relationship, cleanPurpose)}</AppText>
-              <AppText tone="muted">{t.previewHelp}</AppText>
-            </View>
-          ) : null}
-          <View style={styles.gap}>
-            <Press
-              onPress={toggleConsent}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: consent }}
-              accessibilityLabel={t.consent}
-              style={styles.consent}
-            >
-              <View style={[styles.box, consent && styles.boxOn]}>
-                {consent ? <Check size={24} strokeWidth={3} color={color.onDark} /> : null}
+          <Card style={styles.card}>
+            <Field
+              label={t.name}
+              value={name}
+              onChangeText={setName}
+              maxLength={60}
+              autoCapitalize="words"
+              onBlur={() => setTouched((s) => ({ ...s, name: true }))}
+              error={touched.name && !cleanName ? t.nameError : undefined}
+            />
+            <View style={styles.gap}>
+              <AppText variant="bodyStrong">{t.relationship}</AppText>
+              <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={t.relationship}>
+                <ChoiceChips options={t.relationships.map((r) => ({ value: r, label: r }))} value={choice} onChange={setChoice} />
               </View>
-              <AppText style={styles.flex}>{t.consent}</AppText>
-            </Press>
-            {!consent ? <AppText tone="muted">{t.consentNeeded}</AppText> : null}
-          </View>
-          <View style={styles.gap}>
-            <AppText variant="bodyStrong">{t.photo}</AppText>
-            <AppText tone="muted">{t.photoHelp}</AppText>
-            {photoUri ? (
-              <>
-                <Image
-                  source={{ uri: photoUri }}
-                  style={styles.photo}
-                  contentFit="cover"
-                  accessibilityLabel={t.photo}
-                  onError={() => { setPhotoUri(null); setPhotoError(t.photoFailed); }}
+              {choice === OTHER ? (
+                <Field
+                  label={t.relationshipOther}
+                  value={other}
+                  onChangeText={setOther}
+                  maxLength={60}
+                  onBlur={() => setTouched((s) => ({ ...s, other: true }))}
+                  error={touched.other && !relationship ? t.relationshipError : undefined}
                 />
-                <View style={styles.wrap}>
-                  <SecondaryButton label={t.replace} onPress={() => pick('library')} />
-                  <SecondaryButton label={t.remove} onPress={() => setPhotoUri(null)} />
-                </View>
-              </>
-            ) : (
-              <View style={styles.wrap}>
-                <SecondaryButton label={t.takePhoto} icon={Camera} disabled={!consent} onPress={() => pick('camera')} />
-                <SecondaryButton label={t.choosePhoto} icon={ImageIcon} disabled={!consent} onPress={() => pick('library')} />
+              ) : null}
+            </View>
+          </Card>
+          <Card style={styles.card}>
+            <Field
+              label={t.purpose}
+              prefix={t.purposePrefix}
+              help={t.purposeHelp}
+              value={purpose}
+              onChangeText={setPurpose}
+              maxLength={80}
+              autoCapitalize="none"
+              onBlur={() => setTouched((s) => ({ ...s, purpose: true }))}
+              error={touched.purpose && !cleanPurpose ? t.purposeError : touched.purpose && vague ? t.purposeVague : undefined}
+            >
+              <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={t.purpose}>
+                <ChoiceChips options={t.purposes.map((p) => ({ value: p, label: p }))} value={cleanPurpose} onChange={setPurpose} />
               </View>
-            )}
-            {photoError ? <AppText tone="critical" accessibilityLiveRegion="polite">{photoError}</AppText> : null}
-            <AppText tone="muted">{copy.photoNotice}</AppText>
-          </View>
-          <View style={styles.gap}>
-            <AppText variant="bodyStrong">{t.voice}</AppText>
-            <AppText tone="muted">{t.voiceHelp}</AppText>
-            <VoiceRecorder value={voice} name={cleanName} disabled={!consent} onChange={setVoice} onRecording={setRecording} />
-          </View>
+            </Field>
+            {worded ? (
+              <View style={styles.preview} accessibilityLiveRegion="polite">
+                <AppText variant="bodyStrong">{t.preview(firstName(patient.name))}</AppText>
+                <AppText variant="heading">{copy.people.promptText(cleanName, relationship, cleanPurpose)}</AppText>
+                <AppText tone="muted">{t.previewHelp}</AppText>
+              </View>
+            ) : null}
+          </Card>
+          <Card style={styles.card}>
+            <View style={styles.gap}>
+              <Press
+                onPress={toggleConsent}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: consent }}
+                accessibilityLabel={t.consent}
+                style={styles.consent}
+              >
+                <View style={[styles.box, consent && styles.boxOn]}>
+                  {consent ? <Check size={24} strokeWidth={3} color={color.onDark} /> : null}
+                </View>
+                <AppText style={styles.flex}>{t.consent}</AppText>
+              </Press>
+              {!consent ? <AppText tone="muted">{t.consentNeeded}</AppText> : null}
+            </View>
+            <View style={styles.gap}>
+              <AppText variant="bodyStrong">{t.photo}</AppText>
+              <AppText tone="muted">{t.photoHelp}</AppText>
+              {photoUri ? (
+                <>
+                  <Image
+                    source={{ uri: photoUri }}
+                    style={styles.photo}
+                    contentFit="cover"
+                    accessibilityLabel={t.photo}
+                    onError={() => { setPhotoUri(null); setPhotoError(t.photoFailed); }}
+                  />
+                  <View style={styles.wrap}>
+                    <SecondaryButton label={t.replace} onPress={() => pick('library')} />
+                    <SecondaryButton label={t.remove} onPress={() => setPhotoUri(null)} />
+                  </View>
+                </>
+              ) : (
+                <View style={styles.wrap}>
+                  <SecondaryButton label={t.takePhoto} icon={Camera} disabled={!consent} onPress={() => pick('camera')} />
+                  <SecondaryButton label={t.choosePhoto} icon={ImageIcon} disabled={!consent} onPress={() => pick('library')} />
+                </View>
+              )}
+              {photoError ? <AppText tone="critical" accessibilityLiveRegion="polite">{photoError}</AppText> : null}
+              <AppText tone="muted">{copy.photoNotice}</AppText>
+            </View>
+            <View style={styles.gap}>
+              <AppText variant="bodyStrong">{t.voice}</AppText>
+              <AppText tone="muted">{t.voiceHelp}</AppText>
+              <VoiceRecorder value={voice} name={cleanName} disabled={!consent} onChange={setVoice} onRecording={setRecording} />
+            </View>
+          </Card>
         </ScrollView>
         <FormFooter hideWhileTyping>
           <PrimaryButton label={t.save} disabled={!complete} onPress={save} />
         </FormFooter>
-      </KeyboardAvoidingView>
       <AskSheet
         visible={!!ask}
         title={t.discardTitle}
@@ -249,20 +252,21 @@ function Field({ label, prefix, help, error, children, ...input }: FieldProps) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { padding: space.lg, gap: space.xxl },
+  body: { padding: space.lg, paddingTop: underHeader, gap: space.lg },
+  card: { gap: space.xl },
   gap: { gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   input: {
     ...type.body, lineHeight: undefined, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.sm, borderWidth: 1,
-    borderColor: color.border, backgroundColor: color.surface, color: color.ink,
+    borderColor: color.field, backgroundColor: color.surface, color: color.ink,
   },
   inputError: { borderColor: color.critical },
   consent: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: tap.primary },
   box: {
-    width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: color.slate600, backgroundColor: color.surface,
+    width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: color.primary, backgroundColor: color.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  boxOn: { backgroundColor: color.slate600 },
+  boxOn: { backgroundColor: color.primary },
   photo: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: color.imageEdge },
-  preview: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: color.brand50 },
+  preview: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: color.soft },
 });

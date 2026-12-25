@@ -5,6 +5,7 @@ export * from './Buttons';
 export * from './category';
 export * from './Chips';
 export * from './FormFooter';
+export * from './HeaderArt';
 export * from './Layout';
 export * from './Press';
 export * from './NotFound';

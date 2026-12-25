@@ -62,4 +62,4 @@ npx eas-cli@latest build --platform android --profile preview
 
 ## Status
 
-Built with Expo SDK 58, React Native and TypeScript, for iOS and Android only. It has been checked in a browser preview but not yet on a real phone. The app icon and splash image are placeholders.
+Built with Expo SDK 58, React Native and TypeScript, for iOS and Android only. It has been checked in a browser preview and, in Expo Go, on one Android phone.

@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from '@/components/icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Extrapolation, FadeIn, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { color, motion, navType, radius } from '@/theme';
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   label: { ...navType.tab, textAlign: 'center' },
   badge: {
     position: 'absolute', top: -6, left: 15, minWidth: 18, minHeight: 18, paddingHorizontal: 4,
-    borderRadius: radius.pill, backgroundColor: color.brand500, alignItems: 'center', justifyContent: 'center',
+    borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center',
   },
   badgeText: { ...navType.badge, color: color.ink },
 });

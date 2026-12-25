@@ -12,8 +12,8 @@ export function SegmentedTabs({ tabs, value, onChange }: Props) {
       {tabs.map((tab) => {
         const on = tab === value;
         return (
-          <Press key={tab} onPress={() => onChange(tab)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={[styles.tab, on && styles.on]}>
-            <AppText variant="bodyStrong" tone={on ? 'slate600' : 'muted'} maxFontSizeMultiplier={1.3} style={styles.label}>
+          <Press key={tab} onPress={() => onChange(tab)} accessibilityRole="tab" accessibilityState={{ selected: on }} style={styles.tab}>
+            <AppText variant="bodyStrong" tone={on ? 'onDark' : 'navText'} maxFontSizeMultiplier={1.3} style={styles.label}>
               {copy.patient.tabs[tab]}
             </AppText>
             <View style={[styles.line, on && styles.lineOn]} />
@@ -25,10 +25,9 @@ export function SegmentedTabs({ tabs, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', padding: space.xs, borderRadius: radius.md, backgroundColor: color.brand50 },
-  tab: { flex: 1, minHeight: tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, paddingHorizontal: space.xs },
-  on: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.border },
+  track: { flexDirection: 'row', marginBottom: -space.sm },
+  tab: { flex: 1, minHeight: tap.min, alignItems: 'center', justifyContent: 'center', gap: space.xs, paddingHorizontal: space.xs },
   label: { textAlign: 'center' },
-  line: { height: 2, width: 48, borderRadius: radius.pill },
-  lineOn: { backgroundColor: color.brand500 },
+  line: { height: 3, width: 32, borderRadius: radius.pill },
+  lineOn: { backgroundColor: color.accent },
 });

@@ -1,24 +1,26 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { ArrowLeftRight, CircleCheck, Clock, Cloud, type LucideIcon, NotebookPen, TriangleAlert } from 'lucide-react-native';
+import { Cloud, NotebookPen } from '@/components/icons';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useNavInset } from '@/components/nav/useNavInset';
-import { CompactNoteCard, proposalLabel } from '@/components/patient/NoteCard';
+import { NoteRow, proposalLabel } from '@/components/patient/NoteCard';
 import { ConfirmSheet, type ProposalRef } from '@/components/patient/NoteSheets';
+import { Passed } from '@/components/patient/Passed';
 import { CompactPatientCard } from '@/components/patient/PatientCard';
 import {
-  AppText, Avatar, Card, Chevron, EmptyState, Press, SafetyBanner, Screen, SectionTitle, TextButton,
+  AppText, Avatar, cardStyle, Chevron, EmptyState, HeaderArt, NoteText, Press, PrimaryButton, Screen, SectionTitle, TextButton, Ticket,
 } from '@/components/ui';
 import { copy } from '@/constants/copy';
-import { type AttentionItem, todoCount } from '@/lib/facts';
-import { firstName, withRoom } from '@/lib/format';
+import { type AttentionItem, doneCount, todoCount } from '@/lib/facts';
+import { firstName, formatStampInline, withRoom } from '@/lib/format';
 import { useAssignedPatients, useAttention, useCurrentNurse, useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useOnTabReselect } from '@/store/useTabReselect';
-import { color, heroGradient, radius, space, tap } from '@/theme';
+import { color, headerMaxScale, radius, space } from '@/theme';
 
-const ROWS = 4;
+const ROWS = 3;
+const OVERLAP = 96; // how far the ticket sits on the green; always less than its head, so the tear is on cream
 const FIT = 2; // up to two patients fill the row; more than that scroll
 
 export default function Home() {
@@ -33,8 +35,6 @@ export default function Home() {
   const inset = useNavInset();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width, fontScale } = useWindowDimensions();
-  const [cardTop, setCardTop] = useState(140);
-  const [cardHeight, setCardHeight] = useState(180);
   const [showAll, setShowAll] = useState(false);
   const [confirming, setConfirming] = useState<ProposalRef | null>(null);
   useOnTabReselect('/', () => scroll.current?.scrollTo({ y: 0 }));
@@ -46,68 +46,61 @@ export default function Home() {
       .slice(0, 5),
     [notes, nurse],
   );
+  const hour = new Date().getHours();
   const stack = fontScale >= 1.4 || width < 330;
   // Part of the next card always shows, so the row reads as scrollable.
   const peek = Math.min(220, (width - space.lg) / 2.3);
   const local = notes.filter((n) => n.syncStatus === 'local').length;
   const needing = new Set(attention.map((a) => a.patient.id)).size;
-  const rows = showAll ? attention : attention.slice(0, ROWS);
+  const [first, ...others] = attention;
+  const rest = showAll ? others : others.slice(0, ROWS);
+  const waiting = first?.kind === 'handover' ? handovers.find((h) => h.id === first.id) : undefined;
+  const fromFirst = first?.kind === 'request' ? nameOf(first.byId) : waiting?.fromId ? nameOf(waiting.fromId) : '';
+
+  const open = (item: AttentionItem) => {
+    if (item.kind === 'handover') router.push(`/patient/${item.patient.id}?tab=timeline`);
+    else if (item.kind === 'request') router.push(`/handover?patientId=${item.patient.id}&to=${item.byId}`);
+    else setConfirming({ noteId: item.fact.note.id, proposalId: item.fact.proposal.id });
+  };
 
   return (
-    <Screen fixedBanner={false}>
+    <Screen hero>
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: inset }}>
-        {/* The fade ends halfway down the Needs attention card, whatever its height. */}
-        <LinearGradient {...heroGradient} style={[styles.gradient, { height: cardTop + cardHeight / 2 }]} />
-        <View style={styles.pull} />
-        <SafetyBanner onBrand />
-        <View style={styles.hero}>
-          <View style={styles.flex}>
-            <AppText variant="title" accessibilityRole="header">
-              {copy.home.greeting(new Date().getHours(), firstName(nurse.name))}
-            </AppText>
-            <AppText>{copy.home.summary(patients.length, needing)}</AppText>
-          </View>
-          <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile}>
+        <View style={[styles.hero, first && styles.heroWithTicket]}>
+          <View style={styles.pull} />
+          <HeaderArt sky={hour >= 6 && hour < 18 ? 'sun' : 'moon'} />
+          <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile} style={styles.me}>
             <Avatar name={nurse.name} size={48} />
+            <AppText tone="navText" maxFontSizeMultiplier={headerMaxScale}>{copy.home.greeting(hour, firstName(nurse.name))}</AppText>
           </Press>
+          {first ? (
+            <View accessible accessibilityRole="header" accessibilityLabel={`${needing} ${copy.home.needYou(needing)}`}>
+              <AppText variant="hero" tone="bg" maxFontSizeMultiplier={1}>{needing}</AppText>
+              <AppText variant="lead" tone="bg" maxFontSizeMultiplier={headerMaxScale}>{copy.home.needYou(needing)}</AppText>
+            </View>
+          ) : (
+            <View style={styles.caughtUp}>
+              <AppText variant="display" tone="bg" accessibilityRole="header" maxFontSizeMultiplier={headerMaxScale}>{copy.home.caughtUp}</AppText>
+              <AppText tone="navText">{copy.home.caughtUpBody}</AppText>
+            </View>
+          )}
         </View>
-
-        <View style={styles.body} onLayout={(e) => setCardTop(e.nativeEvent.layout.y)}>
-          <View onLayout={(e) => setCardHeight(e.nativeEvent.layout.height)}>
-            <Card style={styles.attention}>
-              <View style={styles.titleRow}>
-                <SectionTitle>{copy.home.attention}</SectionTitle>
-                {attention.length > 0 ? <AppText variant="heading">{attention.length}</AppText> : null}
-              </View>
-              {attention.length === 0 ? (
-                <View style={styles.row}>
-                  <IconTile icon={CircleCheck} fg={color.confirmed} bg={color.confirmedBg} />
-                  <View style={styles.flex}>
-                    <AppText variant="bodyStrong">{copy.home.caughtUp}</AppText>
-                    <AppText tone="muted">{copy.home.caughtUpBody}</AppText>
-                  </View>
-                </View>
-              ) : rows.map((item, i) => (
-                <View key={item.id}>
-                  {i > 0 ? <View style={styles.line} /> : null}
-                  <AttentionRow
-                    item={item}
-                    asker={item.kind === 'request' ? firstName(nameOf(item.byId)) : ''}
-                    onPress={() => {
-                      if (item.kind === 'handover') router.push(`/patient/${item.patient.id}?tab=timeline`);
-                      else if (item.kind === 'request') router.push(`/handover?patientId=${item.patient.id}&to=${item.byId}`);
-                      else setConfirming({ noteId: item.fact.note.id, proposalId: item.fact.proposal.id });
-                    }}
-                  />
-                </View>
+        <View style={styles.body}>
+          {first ? (
+            <View style={styles.gap}>
+              <Animated.View key={first.id} entering={FadeInDown.springify().damping(18)} style={styles.first}>
+                <FirstTicket item={first} from={fromFirst} to={nurse.name} onPress={() => open(first)} />
+              </Animated.View>
+              {rest.map((item) => (
+                <AttentionRow key={item.id} item={item} asker={item.kind === 'request' ? firstName(nameOf(item.byId)) : ''} onPress={() => open(item)} />
               ))}
-              {attention.length > rows.length ? (
+              {attention.length - 1 > rest.length ? (
                 <TextButton label={copy.home.showAll(attention.length)} onPress={() => setShowAll(true)} />
               ) : null}
-            </Card>
-          </View>
+            </View>
+          ) : null}
 
-          <View>
+          <Animated.View entering={FadeInDown.delay(80).springify().damping(18)}>
             <View style={styles.titleRow}>
               <SectionTitle>{copy.home.myPatients}</SectionTitle>
               <TextButton label={copy.home.seeAll} onPress={() => router.navigate('/patients')} />
@@ -115,27 +108,27 @@ export default function Home() {
             {patients.length === 0 ? <AppText tone="muted">{copy.patients.empty}</AppText> : patients.length <= FIT ? (
               <View style={[styles.pair, stack && styles.stack]}>
                 {patients.map((p) => (
-                  <CompactPatientCard key={p.id} patient={p} todo={todoCount(notes, handovers, p.id)} onPress={() => router.push(`/patient/${p.id}`)} style={stack ? null : styles.flex} />
+                  <CompactPatientCard key={p.id} patient={p} done={doneCount(notes, p.id)} todo={todoCount(notes, handovers, p.id)} onPress={() => router.push(`/patient/${p.id}`)} style={stack ? null : styles.flex} />
                 ))}
               </View>
             ) : (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.patients}>
                 {patients.map((p) => (
-                  <CompactPatientCard key={p.id} patient={p} todo={todoCount(notes, handovers, p.id)} onPress={() => router.push(`/patient/${p.id}`)} style={{ width: peek }} />
+                  <CompactPatientCard key={p.id} patient={p} done={doneCount(notes, p.id)} todo={todoCount(notes, handovers, p.id)} onPress={() => router.push(`/patient/${p.id}`)} style={{ width: peek }} />
                 ))}
               </ScrollView>
             )}
-          </View>
+          </Animated.View>
 
-          <View style={styles.gap}>
+          <Animated.View entering={FadeInDown.delay(160).springify().damping(18)} style={styles.recent}>
             <SectionTitle>{copy.home.recent}</SectionTitle>
-            {recent.length === 0 ? <EmptyState icon={NotebookPen} title={copy.home.noNotes} /> : recent.map((n) => {
+            {recent.length === 0 ? <EmptyState icon={NotebookPen} title={copy.home.noNotes} /> : recent.map((n, i) => {
               const patient = patients.find((p) => p.id === n.patientId);
               return patient ? (
-                <CompactNoteCard key={n.id} note={n} patient={patient} author={firstName(nameOf(n.authorId))} onPress={() => router.push(`/patient/${patient.id}?tab=timeline`)} />
+                <NoteRow key={n.id} last={i === recent.length - 1} note={n} patient={patient} author={firstName(nameOf(n.authorId))} onPress={() => router.push(`/patient/${patient.id}?tab=timeline`)} />
               ) : null;
             })}
-          </View>
+          </Animated.View>
 
           <View style={styles.sync}>
             <Cloud size={24} strokeWidth={2} color={color.muted} />
@@ -150,30 +143,41 @@ export default function Home() {
   );
 }
 
-function IconTile({ icon: Icon, fg, bg }: { icon: LucideIcon; fg: string; bg: string }) {
-  return <View style={[styles.tile, { backgroundColor: bg }]}><Icon size={24} strokeWidth={2} color={fg} /></View>;
+type ItemProps = { item: AttentionItem; onPress: () => void };
+
+function describe(item: AttentionItem, asker: string) {
+  const category = item.kind === 'flag' ? proposalLabel(item.fact.proposal) : '';
+  const title = item.kind === 'handover' ? copy.home.handover : item.kind === 'request' ? copy.home.request(asker) : copy.status.pending;
+  const label = item.kind === 'handover'
+    ? copy.home.handoverLabel(withRoom(item.patient))
+    : category ? copy.home.flagLabel(item.patient.name, category) : `${title}, ${item.patient.name}`;
+  return { title: category ? `${title} · ${category}` : title, label };
 }
 
-function AttentionRow({ item, asker, onPress }: { item: AttentionItem; asker: string; onPress: () => void }) {
-  const { patient } = item;
-  const handover = item.kind === 'handover';
-  const category = item.kind === 'flag' ? proposalLabel(item.fact.proposal) : '';
-  const title = handover ? copy.home.handover : item.kind === 'request' ? copy.home.request(asker) : copy.status.pending;
+// The one thing to do next. The only large amber area in the app.
+function FirstTicket({ item, from, to, onPress }: ItemProps & { from: string; to: string }) {
+  const { title, label } = describe(item, firstName(from));
+  const action = item.kind === 'handover' ? copy.home.reviewHandover : item.kind === 'request' ? copy.handover.title : copy.patient.review;
   return (
-    <Press
-      onPress={onPress}
-      accessibilityLabel={handover
-        ? copy.home.handoverLabel(withRoom(patient))
-        : category ? copy.home.flagLabel(patient.name, category) : `${title}, ${patient.name}`}
-      style={styles.row}
-    >
-      {handover
-        ? <IconTile icon={TriangleAlert} fg={color.critical} bg={color.criticalBg} />
-        : item.kind === 'request' ? <IconTile icon={ArrowLeftRight} fg={color.info} bg={color.infoBg} />
-        : <IconTile icon={Clock} fg={color.pending} bg={color.pendingBg} />}
-      <View style={styles.flex}>
+    <Ticket stub={<PrimaryButton arrow label={action} a11yLabel={label} onPress={onPress} />}>
+      <View>
         <AppText variant="bodyStrong">{title}</AppText>
-        <AppText tone="muted">{category ? `${patient.name}, ${category.toLowerCase()}` : withRoom(patient)}</AppText>
+        <AppText variant="display">{item.patient.name}</AppText>
+      </View>
+      {item.kind === 'flag' ? <NoteText quoted text={item.fact.proposal.text} language={item.fact.note.language} /> : null}
+      {item.kind === 'handover' && from ? <Passed from={from} to={to} time={formatStampInline(item.at)} /> : null}
+    </Ticket>
+  );
+}
+
+function AttentionRow({ item, asker, onPress }: ItemProps & { asker: string }) {
+  const { title, label } = describe(item, asker);
+  return (
+    <Press onPress={onPress} accessibilityLabel={label} style={[cardStyle(), styles.row]}>
+      <Avatar name={item.patient.name} size={48} photoUri={item.patient.photoUri} />
+      <View style={styles.flex}>
+        <AppText variant="heading">{item.patient.name}</AppText>
+        <AppText variant="caption" tone="pending">{title}</AppText>
       </View>
       <Chevron />
     </Press>
@@ -182,20 +186,23 @@ function AttentionRow({ item, asker, onPress }: { item: AttentionItem; asker: st
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xxxl },
-  gradient: { position: 'absolute', top: 0, left: 0, right: 0 },
-  // Keeps the space above the page orange when the list is pulled down.
-  pull: { position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: color.brand500 },
+  hero: {
+    paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, backgroundColor: color.primary,
+    borderBottomLeftRadius: radius.curve, borderBottomRightRadius: radius.curve,
+  },
+  heroWithTicket: { paddingBottom: OVERLAP + space.xl },
+  pull: { position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: color.primary }, // stays green when pulled down
+  me: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md },
+  caughtUp: { gap: space.xs, paddingTop: space.xxl },
+  first: { marginTop: -OVERLAP - space.xxxl },
   pair: { flexDirection: 'row', gap: space.md },
   stack: { flexDirection: 'column' },
-  body: { paddingHorizontal: space.lg, gap: space.xxl },
-  attention: { gap: space.xs },
+  body: { paddingHorizontal: space.lg, paddingTop: space.xxxl, gap: space.xxxl },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: tap.primary, paddingVertical: space.sm },
-  line: { height: 1, backgroundColor: color.border },
-  tile: { width: 40, height: 40, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   bleed: { marginHorizontal: -space.lg },
   patients: { paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.md },
   gap: { gap: space.md },
+  recent: { gap: space.lg },
   sync: { flexDirection: 'row', gap: space.sm },
 });

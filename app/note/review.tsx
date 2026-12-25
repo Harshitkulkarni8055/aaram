@@ -1,9 +1,9 @@
 import { Redirect, Stack, usePreventRemove, useRouter } from 'expo-router';
-import { CircleCheck } from 'lucide-react-native';
+import { CircleCheck } from '@/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { BackHandler, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { ProposalRow } from '@/components/note/ProposalRow';
-import { AppText, AskSheet, FormFooter, InfoNote, PrimaryButton, Screen, ScreenHeader, SecondaryButton, TextButton } from '@/components/ui';
+import { AppText, AskSheet, FormFooter, InfoNote, PrimaryButton, Screen, ScreenHeader, SecondaryButton, SectionTitle, TextButton, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
 import type { Proposal } from '@/data/types';
@@ -88,14 +88,12 @@ export default function Review() {
   const pending = draft.proposals.filter((p) => p.status === 'pending').length;
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={copy.note.reviewTitle} subtitle={withRoom(patient)} onBack={leave} />
+    <Screen form header={<ScreenHeader title={copy.note.reviewTitle} subtitle={withRoom(patient)} onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {voice ? <InfoNote text={copy.sampleTranscript} /> : null}
           <View style={styles.gap}>
             <View style={styles.titleRow}>
-              <AppText variant="caption" tone="muted" accessibilityRole="header" style={styles.section}>{copy.note.original}</AppText>
+              <SectionTitle>{copy.note.original}</SectionTitle>
               {voice ? (
                 <TextButton label={copy.note.recordAgain} onPress={() => (edited && hasText ? setAskReplace(true) : recordAgain())} />
               ) : null}
@@ -114,7 +112,7 @@ export default function Review() {
           </View>
           {hasText ? (
             <View style={styles.gap}>
-              <AppText variant="caption" tone="muted" accessibilityRole="header" style={styles.section}>{copy.note.says}</AppText>
+              <SectionTitle>{copy.note.says}</SectionTitle>
               <AppText tone="muted">{copy.note.rules}</AppText>
               {ordered.map((p) => (
                 <ProposalRow
@@ -136,7 +134,6 @@ export default function Review() {
           {hasText ? <AppText tone="muted" style={styles.centred}>{copy.note.tally(confirmed, pending)}</AppText> : null}
           <PrimaryButton label={copy.note.save} disabled={!hasText} onPress={save} />
         </FormFooter>
-      </KeyboardAvoidingView>
       <AskSheet
         visible={!!ask}
         title={copy.note.discardTitle}
@@ -202,12 +199,11 @@ function Saved({ noteId }: { noteId: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { padding: space.lg, gap: space.xxl },
+  body: { padding: space.lg, paddingTop: underHeader, gap: space.xxl },
   gap: { gap: space.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  section: { textTransform: 'uppercase' },
   input: {
-    minHeight: 96, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.border,
+    minHeight: 96, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.field,
     backgroundColor: color.surface, color: color.ink,
   },
   centred: { textAlign: 'center' },

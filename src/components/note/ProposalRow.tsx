@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react-native';
+import { Check, X } from '@/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Card, CategoryChip, CategoryPicker, kindOf, NoteText, PrimaryButton, SecondaryButton, StatusPill } from '@/components/ui';
 import { copy } from '@/constants/copy';

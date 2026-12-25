@@ -1,11 +1,11 @@
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { Square } from 'lucide-react-native';
+import { Square } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, ScrollView, StyleSheet, View } from 'react-native';
 import { ChoosePatient } from '@/components/note/ChoosePatient';
 import { LanguageChips } from '@/components/note/LanguageChips';
 import { RecordDot, Waveform } from '@/components/note/Waveform';
-import { AppText, AskSheet, Press, Screen, ScreenHeader } from '@/components/ui';
+import { AppText, AskSheet, Press, Screen, ScreenHeader, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
 import type { Language, Patient } from '@/data/types';
@@ -80,13 +80,12 @@ function Recorder({ patient }: { patient: Patient }) {
 
   const settled = elapsed >= SETTLE;
   return (
-    <Screen>
-      <ScreenHeader title={copy.note.voiceTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />
+    <Screen header={<ScreenHeader title={copy.note.voiceTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />}>
       <ScrollView contentContainerStyle={styles.body}>
         <LanguageChips value={language} onChange={setLanguage} disabled={settled} />
         <View style={styles.middle}>
           <Waveform running={running} />
-          <AppText variant="display" style={styles.timer} accessibilityRole="timer">{formatTimer(elapsed)}</AppText>
+          <AppText variant="hero" maxFontSizeMultiplier={1} style={styles.timer} accessibilityRole="timer">{formatTimer(elapsed)}</AppText>
           <View style={styles.status} accessibilityLiveRegion="polite">
             {recording ? <RecordDot /> : null}
             <AppText variant="bodyStrong">{recording ? copy.note.recording : copy.note.preparing}</AppText>
@@ -119,12 +118,12 @@ function Recorder({ patient }: { patient: Patient }) {
 }
 
 const styles = StyleSheet.create({
-  body: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', gap: space.xxl, padding: space.lg, paddingBottom: space.xxxl * 2 },
+  body: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', gap: space.xxl, padding: space.lg, paddingTop: underHeader, paddingBottom: space.xxxl * 2 },
   middle: { alignItems: 'center', gap: space.lg },
   timer: { fontVariant: ['tabular-nums'] },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  stop: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: color.slate600, alignItems: 'center', justifyContent: 'center' },
-  stopPressed: { backgroundColor: color.slate700 },
+  stop: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: color.primary, alignItems: 'center', justifyContent: 'center' },
+  stopPressed: { backgroundColor: color.primaryPressed },
   stopOff: { backgroundColor: color.border },
   centred: { textAlign: 'center' },
 });

@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Lock } from 'lucide-react-native';
+import { ChevronLeft, Lock } from '@/components/icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { OverviewTab } from '@/components/patient/OverviewTab';
@@ -7,7 +7,7 @@ import { type PatientTab, SegmentedTabs } from '@/components/patient/SegmentedTa
 import { TimelineTab } from '@/components/patient/TimelineTab';
 import { AskHandover } from '@/components/patient/AskHandover';
 import { PatientHeader } from '@/components/patient/PatientHeader';
-import { EmptyState, NotFound, Screen, ScreenHeader } from '@/components/ui';
+import { Avatar, BrandHeader, EmptyState, NotFound, Press, Screen, underHeader } from '@/components/ui';
 import { PeopleTab } from '@/components/visitor/PeopleTab';
 import { copy } from '@/constants/copy';
 import { firstName, maskedName } from '@/lib/format';
@@ -15,7 +15,7 @@ import { holderOf } from '@/lib/handover';
 import { useLeave } from '@/lib/useLeave';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
-import { color, space } from '@/theme';
+import { color, space, tap } from '@/theme';
 
 export default function PatientDetail() {
   const { id, tab } = useLocalSearchParams<{ id: string; tab?: string }>();
@@ -33,13 +33,26 @@ export default function PatientDetail() {
   const show = (next: PatientTab) => router.setParams({ tab: next });
 
   return (
-    <Screen>
-      <ScreenHeader title={assigned ? patient.name : maskedName(patient)} onBack={leave} />
+    <Screen
+      header={(
+        <BrandHeader
+          title={assigned ? patient.name : maskedName(patient)}
+          subtitle={assigned ? [copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(' · ') : undefined}
+          start={(
+            <Press onPress={leave} accessibilityLabel={copy.common.back} style={styles.back}>
+              <ChevronLeft size={28} strokeWidth={2} color={color.onDark} />
+            </Press>
+          )}
+          end={assigned ? <Avatar name={patient.name} size={64} photoUri={patient.photoUri} /> : null}
+        >
+          {assigned ? <SegmentedTabs tabs={tabs} value={current} onChange={show} /> : null}
+        </BrandHeader>
+      )}
+    >
       {assigned ? (
-        <ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: inset }}>
-          <PatientHeader patient={patient} />
-          <View style={styles.tabs}><SegmentedTabs tabs={tabs} value={current} onChange={show} /></View>
-          <View style={styles.content}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: inset }]}>
+          {current === 'overview' ? <PatientHeader patient={patient} /> : null}
+          <View>
             {current === 'overview' ? <OverviewTab patient={patient} /> : null}
             {current === 'timeline' ? <TimelineTab patient={patient} onOverview={() => show('overview')} /> : null}
             {current === 'people' ? <PeopleTab patient={patient} /> : null}
@@ -56,6 +69,6 @@ export default function PatientDetail() {
 }
 
 const styles = StyleSheet.create({
-  tabs: { paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: color.bg },
-  content: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  back: { width: tap.min, height: tap.min, marginLeft: -space.md, marginRight: -space.sm, alignItems: 'center', justifyContent: 'center' },
+  content: { paddingHorizontal: space.lg, paddingTop: underHeader, gap: space.xxl },
 });

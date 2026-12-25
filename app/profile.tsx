@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LogEntry } from '@/components/patient/LogEntry';
-import { CompactNoteCard } from '@/components/patient/NoteCard';
+import { NoteRow } from '@/components/patient/NoteCard';
 import { PatientRow } from '@/components/patient/PatientPicker';
-import { AppText, Avatar, Screen, ScreenHeader, SectionTitle } from '@/components/ui';
+import { AppText, Avatar, Screen, ScreenHeader, SectionTitle, underHeader } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import { firstName } from '@/lib/format';
 import { holderOf } from '@/lib/handover';
@@ -30,8 +30,7 @@ export default function Profile() {
   const open = (id: string, tab = 'overview') => router.push(`/patient/${id}?tab=${tab}`);
 
   return (
-    <Screen>
-      <ScreenHeader title={copy.profile.title} onBack={leave} />
+    <Screen header={<ScreenHeader title={copy.profile.title} onBack={leave} />}>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + space.xxl }]}>
         <View style={styles.who}>
           <Avatar name={nurse.name} size={88} />
@@ -46,14 +45,17 @@ export default function Profile() {
         <View style={styles.gap}>
           <SectionTitle>{copy.profile.recent}</SectionTitle>
           {mine.length === 0 ? <AppText tone="muted">{copy.profile.noNotes}</AppText> : null}
-          {mine.map((note) => {
-            const patient = patients.find((p) => p.id === note.patientId);
-            if (!patient) return null;
-            if (!nurse.assignedPatientIds.includes(patient.id)) {
-              return <LogEntry key={note.id} item={{ note, patient, author: nurse.name, holder: holderOf(nurses, patient.id)?.name ?? '', restricted: true, handoverOpen: false }} onPress={() => {}} />;
-            }
-            return <CompactNoteCard key={note.id} note={note} patient={patient} author={firstName(nurse.name)} onPress={() => open(patient.id, 'timeline')} />;
-          })}
+          <View>
+            {mine.map((note, i) => {
+              const last = i === mine.length - 1;
+              const patient = patients.find((p) => p.id === note.patientId);
+              if (!patient) return null;
+              if (!nurse.assignedPatientIds.includes(patient.id)) {
+                return <LogEntry key={note.id} last={last} dated item={{ note, patient, author: nurse.name, holder: holderOf(nurses, patient.id)?.name ?? '', restricted: true, handoverOpen: false }} onPress={() => {}} />;
+              }
+              return <NoteRow key={note.id} last={last} note={note} patient={patient} author={firstName(nurse.name)} onPress={() => open(patient.id, 'timeline')} />;
+            })}
+          </View>
         </View>
       </ScrollView>
     </Screen>
@@ -61,7 +63,7 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  body: { padding: space.lg, gap: space.xxl },
+  body: { padding: space.lg, paddingTop: underHeader, gap: space.xxl },
   who: { alignItems: 'center', gap: space.xs },
   centred: { textAlign: 'center' },
   gap: { gap: space.md },
