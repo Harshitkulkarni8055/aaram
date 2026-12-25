@@ -42,10 +42,10 @@ export const SyncPill = ({ status }: { status: 'local' | 'synced' }) =>
   <StatusPill kind={status} label={copy.status[status]} />;
 
 export function CategoryChip({ category, needsCategory }: { category: Category; needsCategory?: boolean }) {
-  const { icon: Icon, fg, bg } = categoryLook[category];
+  const { icon: Icon, mark, fg, bg } = categoryLook[category];
   return (
     <View style={[styles.pill, { backgroundColor: bg }, category === 'other' && styles.outlined]}>
-      <Icon size={16} strokeWidth={2} color={fg} />
+      <Icon size={16} strokeWidth={2} color={mark} />
       <AppText variant="caption" style={[styles.shrink, { color: fg }]}>
         {needsCategory ? copy.common.categoryNeeded : categoryName[category]}
       </AppText>

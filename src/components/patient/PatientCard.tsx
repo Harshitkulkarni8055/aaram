@@ -4,7 +4,7 @@ import { copy } from '@/constants/copy';
 import type { Note, Patient } from '@/data/types';
 import type { Fact } from '@/lib/facts';
 import { firstName, formatStampInline, withRoom } from '@/lib/format';
-import { color, noteType, space } from '@/theme';
+import { noteType, space } from '@/theme';
 
 type CompactProps = { patient: Patient; todo: number; onPress: () => void };
 type TileProps = CompactProps & { style?: StyleProp<ViewStyle> };
@@ -60,14 +60,14 @@ export function PatientCard({ patient, todo, facts, latest, author, onPress }: P
   );
 }
 
-// The icon is quiet and sits in a box as tall as the first line of text, so it stays centred on it in every script and text size.
+// The icon sits in a box as tall as the first line of text, so it stays centred on it in every script and text size.
 export function FactLine({ fact }: { fact: Fact }) {
-  const { icon: Icon } = categoryLook[fact.proposal.category];
+  const { icon: Icon, mark } = categoryLook[fact.proposal.category];
   const { fontScale } = useWindowDimensions();
   const height = noteType[fact.note.language].regular.lineHeight * fontScale;
   return (
     <View style={styles.fact}>
-      <View style={[styles.factIcon, { height }]}><Icon size={18} strokeWidth={2} color={color.muted} /></View>
+      <View style={[styles.factIcon, { height }]}><Icon size={18} strokeWidth={2} color={mark} /></View>
       <NoteText text={fact.proposal.text} language={fact.note.language} style={styles.flex} />
     </View>
   );

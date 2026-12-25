@@ -70,7 +70,7 @@ export const copy = {
   },
 
   patients: {
-    title: 'My Patients', assigned: (n: number) => `${n} assigned to you`,
+    title: 'My Patients',
     updated: (time: string, author: string) => `Updated ${time} by ${author}`,
     empty: 'No patients assigned to you yet.', emptyBody: 'Switch nurse in More to see another list.',
     noPreferences: 'No confirmed preferences yet.', hint: 'Opens patient details.',

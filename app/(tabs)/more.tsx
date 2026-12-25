@@ -4,7 +4,7 @@ import { Check } from 'lucide-react-native';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
-import { AppText, AskSheet, Avatar, BottomSheet, Card, cardStyle, Chevron, Press, Screen, SectionTitle } from '@/components/ui';
+import { AppText, AskSheet, Avatar, BottomSheet, Card, cardStyle, Chevron, Press, Screen, SectionTitle, TabHeader } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import type { Nurse } from '@/data/types';
 import { firstName } from '@/lib/format';
@@ -38,8 +38,8 @@ export default function More() {
 
   return (
     <Screen>
+      <TabHeader title={copy.more.title} />
       <ScrollView ref={scroll} contentContainerStyle={[styles.list, { paddingBottom: inset }]}>
-        <AppText variant="title" accessibilityRole="header">{copy.more.title}</AppText>
         <Press onPress={() => router.push('/profile')} style={[cardStyle(), styles.row]}>
           <Avatar name={nurse.name} size={48} />
           <View style={styles.flex}>
@@ -148,7 +148,7 @@ function Row({ label, onPress, hint, tone = 'ink', end }: RowProps) {
 }
 
 const styles = StyleSheet.create({
-  list: { padding: space.lg, gap: space.xxl },
+  list: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.xxl },
   section: { gap: space.sm },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md },
   rows: { paddingVertical: space.xs },

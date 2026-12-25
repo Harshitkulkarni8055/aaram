@@ -23,6 +23,15 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 Run EAS CLI as `bunx eas-cli <command>` in Bun projects or `npx eas-cli@latest <command>` otherwise. Use that form wherever the docs show `eas <command>`.
 Docs: https://docs.expo.dev/eas/index.md
 
+## Design rules
+
+Keep these through every change:
+
+- Every page title comes from `TabHeader` or `ScreenHeader`, so all titles sit at the same height. Never build a title row by hand, and put nothing above it except the safety banner.
+- My Patients shows no "assigned to you" count.
+- The heart icon is red (`color.like`) and the block icon is grey (`color.avoid`) on every screen. Take both from `categoryLook`.
+- Tabs stay attached and built from the start (`detachInactiveScreens={false}`, `lazy: false`), and the router theme background is `color.bg`. Removing either brings back a flash between pages.
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

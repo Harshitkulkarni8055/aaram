@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { UsersRound } from 'lucide-react-native';
 import { type ComponentRef, useMemo, useRef } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { PatientCard } from '@/components/patient/PatientCard';
-import { AppText, EmptyState, Screen } from '@/components/ui';
+import { EmptyState, Screen, TabHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { confirmedFacts, todoCount } from '@/lib/facts';
 import { useAssignedPatients, useNurseName } from '@/store/selectors';
@@ -34,11 +34,8 @@ export default function MyPatients() {
 
   return (
     <Screen>
+      <TabHeader title={copy.patients.title} />
       <ScrollView ref={scroll} contentContainerStyle={[styles.list, { paddingBottom: inset }]}>
-        <View>
-          <AppText variant="title" accessibilityRole="header">{copy.patients.title}</AppText>
-          <AppText variant="caption" tone="muted">{copy.patients.assigned(patients.length)}</AppText>
-        </View>
         {cards.length === 0 ? <EmptyState icon={UsersRound} title={copy.patients.empty} body={copy.patients.emptyBody} /> : null}
         {cards.map((c) => (
           <PatientCard
@@ -53,4 +50,4 @@ export default function MyPatients() {
   );
 }
 
-const styles = StyleSheet.create({ list: { padding: space.lg, gap: space.md } });
+const styles = StyleSheet.create({ list: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.md } });

@@ -31,20 +31,33 @@ export function Screen({ children, fixedBanner = true }: { children: ReactNode; 
   );
 }
 
+// The title row of every page. TabHeader and ScreenHeader share it, so titles sit at the same height everywhere.
+const titleRow = { minHeight: tap.min, flexDirection: 'row', alignItems: 'center' } as const;
+
+// Header of the four tab pages. It stays above the scrolling content.
+export function TabHeader({ title, end }: { title: string; end?: ReactNode }) {
+  return (
+    <View style={styles.tabHeader}>
+      <AppText variant="title" accessibilityRole="header" style={styles.flexText}>{title}</AppText>
+      {end}
+    </View>
+  );
+}
+
 type HeaderProps = { title: string; subtitle?: string; onBack: () => void; icon?: 'back' | 'close' };
 
 export function ScreenHeader({ title, subtitle, onBack, icon = 'back' }: HeaderProps) {
   const Icon = icon === 'back' ? ChevronLeft : X;
   return (
     <View style={styles.header}>
-      <Press onPress={onBack} accessibilityLabel={icon === 'back' ? copy.common.back : copy.common.close} style={styles.iconButton}>
-        <Icon size={24} strokeWidth={2} color={color.ink} />
-      </Press>
-      <View style={styles.headerText}>
-        <AppText variant="heading" accessibilityRole="header" style={styles.centred}>{title}</AppText>
-        {subtitle ? <AppText variant="bodyStrong" tone="muted" style={styles.centred}>{subtitle}</AppText> : null}
+      <View style={titleRow}>
+        <Press onPress={onBack} accessibilityLabel={icon === 'back' ? copy.common.back : copy.common.close} style={styles.iconButton}>
+          <Icon size={24} strokeWidth={2} color={color.ink} />
+        </Press>
+        <AppText variant="heading" accessibilityRole="header" style={[styles.flexText, styles.centred]}>{title}</AppText>
+        <View style={styles.iconButton} />
       </View>
-      <View style={styles.iconButton} />
+      {subtitle ? <AppText variant="bodyStrong" tone="muted" style={[styles.centred, styles.subtitle]}>{subtitle}</AppText> : null}
     </View>
   );
 }
@@ -91,8 +104,9 @@ const styles = StyleSheet.create({
   },
   onBrand: { backgroundColor: 'transparent' },
   flexText: { flex: 1 },
-  header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs },
-  headerText: { flex: 1, paddingVertical: space.xs },
+  tabHeader: { ...titleRow, gap: space.md, marginTop: space.sm, paddingHorizontal: space.lg },
+  header: { marginTop: space.sm, paddingHorizontal: space.xs },
+  subtitle: { marginTop: -space.sm, paddingHorizontal: space.lg },
   centred: { textAlign: 'center' },
   iconButton: { width: tap.min, height: tap.min, alignItems: 'center', justifyContent: 'center' },
   card: {

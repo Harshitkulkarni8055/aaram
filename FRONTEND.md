@@ -101,6 +101,7 @@ The page, border, accent, pale wood and grey are the chosen palette. The other s
 | `brand700` | `#784326` | Links and initials. Brown, so it is not mistaken for `critical` |
 | `solid` | `#6D6C6C` | Dove grey. Primary buttons, selected filter |
 | `solidPressed` | `#575554` | Pressed state of `solid` |
+| `like` / `avoid` | `#FB542B` / `#6D6C6C` | The heart and block icons, on every screen |
 | `navBg` | `#1B1816` | Tab bar and Quick Note panel |
 | `navTile` | `#302B29` | Tiles and the active item inside the bar |
 | `navPressed` | `#413C39` | Pressed tile |
@@ -180,6 +181,7 @@ export const color = {
   pending: '#8A5300', pendingBg: '#FFF4D6',
   critical: '#B11538', criticalBg: '#FCECEC',
   info: '#1D5FA8', infoBg: '#E8F1FB',
+  like: '#FB542B', avoid: '#6D6C6C', // the heart and block icons, everywhere they appear
   care: '#6B3FA0', careBg: '#F2EBFA',
   navBg: '#1B1816', navTile: '#302B29', navPressed: '#413C39', navText: '#B4AEA9', navActive: '#FFFFFF',
 } as const;
@@ -808,7 +810,6 @@ Question it answers: **"Who am I caring for, and what should I know before I wal
 ```
 ┌──────────────────────────────────┐
 │ My Patients                      │  title
-│ 2 assigned to you                │  caption, muted
 │ ┌──────────────────────────────┐ │
 │ │ (K)  Kamala Iyer    ⚠ 1 to do│ │
 │ │ 56dp Bed W1-02 · Dementia    │ │
@@ -828,11 +829,11 @@ Question it answers: **"Who am I caring for, and what should I know before I wal
 └──────────────────────────────────┘
 ```
 
-- Header: `My Patients`, then `{n} assigned to you`. No search; each nurse has only a few patients.
+- Header: `My Patients` only. No count, because the cards already show it. No search; each nurse has only a few patients.
 - Sort: patients with something to do first, then by bed ID.
 - **PatientCard:** surface, 1 dp border, radius `lg`, padding 16 dp. The whole card is one button to `/patient/{id}?tab=overview`.
   - Top row: 56 dp avatar, name (`heading`), `Bed {bedId}` (`body`), StatusPill at the right. Drop the pill below the name when it does not fit. Add `· Dementia` to the bed line when `isDementia`.
-  - Middle: up to 3 confirmed preference or avoid items, newest first, original wording. `preference` uses a heart icon, `avoid` a crossed-circle icon. These icons are 18 dp in `muted`, centred on the first line of text.
+  - Middle: up to 3 confirmed preference or avoid items, newest first, original wording. `preference` uses a heart icon, `avoid` a crossed-circle icon. These icons are 18 dp, the heart in `like` (red) and the block in `avoid` (grey), centred on the first line of text.
   - Bottom: `Updated {time} by {author}` (`caption`, muted).
 - To-do count = pending flags + (1 if the handover is unacknowledged).
 
@@ -1093,7 +1094,7 @@ Build these once in `src/components/` and reuse them. Do not restyle them per sc
 | `SafetyBanner` | pendingBg, pending text, `caption`, warning icon, min height 32. Text: `Prototype — synthetic data only. Not for clinical use.` No dismiss button. Fixed under the status bar on every screen except Home, where it scrolls. |
 | `Avatar` | Initials on brand50 with brand700 text. Sizes 40, 48, 56, 88, 96. Round, except the 96 visitor photo, which has radius 16. Photo when present. |
 | `StatusPill` | Icon + word, `caption`, radius `pill`, height 28. Variants in the table below. |
-| `CategoryChip` | Category icon + word on its tint: Preference confirmedBg, Avoid criticalBg, Care need careBg, Medication infoBg, Allergy criticalBg, Other `color.bg` with border. Lucide icons: `Heart`, `Ban`, `HeartHandshake`, `Pill`, `TriangleAlert`, `StickyNote`. |
+| `CategoryChip` | Category icon + word on its tint: Preference `brand50` with a `like` heart, Avoid `wash` with an `avoid` block, Care need careBg, Medication infoBg, Allergy criticalBg, Other `color.bg` with border. Lucide icons: `Heart`, `Ban`, `HeartHandshake`, `Pill`, `TriangleAlert`, `StickyNote`. |
 | `NoteCard` | Compact: patient, bed, time, 2-line text, author, language. Full: adds full text, source, sync state, proposal chips. |
 | `PrimaryButton` | solid, white `bodyStrong`, height 56, radius `pill`. Pressed: solidPressed and scale 0.98. Disabled: `disabled` fill with muted text. |
 | `SecondaryButton` | Surface, 1.5 dp solid border, solid text, height 56. |

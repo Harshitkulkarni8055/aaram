@@ -7,7 +7,7 @@ import { NotoSansDevanagari_600SemiBold } from '@expo-google-fonts/noto-sans-dev
 import { NotoSansTelugu_400Regular } from '@expo-google-fonts/noto-sans-telugu/400Regular';
 import { NotoSansTelugu_600SemiBold } from '@expo-google-fonts/noto-sans-telugu/600SemiBold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -20,6 +20,9 @@ import { useQuickNote } from '@/store/useQuickNote';
 import { color } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+// The router paints this behind every screen. Its own default is grey and flashes between pages.
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: color.bg } };
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
@@ -38,7 +41,9 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <StatusBar style="dark" />
         <View style={styles.root} importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }} />
+          <ThemeProvider value={theme}>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg } }} />
+          </ThemeProvider>
         </View>
         <FloatingNav />
         <ToastHost />

@@ -18,6 +18,7 @@ export function TabItem({ label, a11yLabel, icon: Icon, active, badge = 0, onPre
   return (
     <Pressable
       onPress={onPress}
+      android_disableSound // the haptic tick is the only feedback
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={a11yLabel}

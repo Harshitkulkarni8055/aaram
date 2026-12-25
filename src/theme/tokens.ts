@@ -9,6 +9,7 @@ export const color = {
   pending: '#8A5300', pendingBg: '#FFF4D6',
   critical: '#B11538', criticalBg: '#FCECEC',
   info: '#1D5FA8', infoBg: '#E8F1FB',
+  like: '#FB542B', avoid: '#6D6C6C', // the heart and block icons, everywhere they appear
   care: '#6B3FA0', careBg: '#F2EBFA',
   navBg: '#1B1816', navTile: '#302B29', navPressed: '#413C39', navText: '#B4AEA9', navActive: '#FFFFFF',
 } as const;

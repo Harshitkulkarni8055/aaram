@@ -8,7 +8,7 @@ import { CompactNoteCard, proposalLabel } from '@/components/patient/NoteCard';
 import { ConfirmSheet, type ProposalRef } from '@/components/patient/NoteSheets';
 import { CompactPatientCard } from '@/components/patient/PatientCard';
 import {
-  AppText, Avatar, Card, Chevron, EmptyState, Press, SafetyBanner, Screen, SectionTitle, TextButton,
+  AppText, Avatar, Card, Chevron, EmptyState, Press, SafetyBanner, Screen, SectionTitle, TabHeader, TextButton,
 } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { type AttentionItem, todoCount } from '@/lib/facts';
@@ -61,15 +61,15 @@ export default function Home() {
         <View style={styles.pull} />
         <SafetyBanner onBrand />
         <View style={styles.hero}>
-          <View style={styles.flex}>
-            <AppText variant="title" accessibilityRole="header">
-              {copy.home.greeting(new Date().getHours(), firstName(nurse.name))}
-            </AppText>
-            <AppText>{copy.home.summary(patients.length, needing)}</AppText>
-          </View>
-          <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile}>
-            <Avatar name={nurse.name} size={48} />
-          </Press>
+          <TabHeader
+            title={copy.home.greeting(new Date().getHours(), firstName(nurse.name))}
+            end={(
+              <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile}>
+                <Avatar name={nurse.name} size={48} />
+              </Press>
+            )}
+          />
+          <AppText style={styles.summary}>{copy.home.summary(patients.length, needing)}</AppText>
         </View>
 
         <View style={styles.body} onLayout={(e) => setCardTop(e.nativeEvent.layout.y)}>
@@ -182,7 +182,8 @@ function AttentionRow({ item, asker, onPress }: { item: AttentionItem; asker: st
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xxxl },
+  hero: { paddingBottom: space.xxxl },
+  summary: { paddingHorizontal: space.lg },
   gradient: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Keeps the space above the page orange when the list is pulled down.
   pull: { position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: color.brand500 },
