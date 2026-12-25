@@ -1,17 +1,18 @@
 import { create } from 'zustand';
 import { buildSeed } from '@/data/mock';
 import type {
-  AuditEntry, Category, Decision, Draft, Handover, Language, Note, Nurse, Patient, Visitor,
+  AuditEntry, Category, Decision, Draft, Handover, HandoverRequest, Language, Note, Nurse, Patient, Visitor,
 } from '@/data/types';
+import { moveAssignment, openHandover } from '@/lib/handover';
 import { makeId } from '@/lib/id';
 
 export type VisitorInput = {
   patientId: string; name: string; relationship: string; visitPurpose: string;
-  consentGiven: boolean; photoUri: string | null;
+  consentGiven: boolean; photoUri: string | null; voiceUri: string | null; voiceMs: number;
 };
 
 type State = {
-  nurses: Nurse[]; patients: Patient[]; notes: Note[]; handovers: Handover[]; visitors: Visitor[];
+  nurses: Nurse[]; patients: Patient[]; notes: Note[]; handovers: Handover[]; requests: HandoverRequest[]; visitors: Visitor[];
   audit: AuditEntry[]; currentNurseId: string; offline: boolean; draft: Draft | null;
 };
 
@@ -24,7 +25,12 @@ type Actions = {
   setProposalCategory: (noteId: string, proposalId: string, category: Category) => void;
   acknowledgeHandover: (id: string) => void;
   undoAcknowledgeHandover: (id: string) => void;
+  handOver: (patientIds: string[], toId: string, message: string) => string[];
+  undoHandOver: (ids: string[]) => void;
+  requestHandover: (patientId: string) => void;
+  setRoom: (patientId: string, room: string) => void;
   addVisitor: (input: VisitorInput) => void;
+  updateVisitor: (id: string, input: VisitorInput) => void;
   setOffline: (on: boolean) => void;
   syncNow: () => void;
   switchNurse: (id: string) => void;
@@ -42,8 +48,7 @@ export const useAppStore = create<State & Actions>()((set, get) => {
   const entry = (
     s: State, action: AuditEntry['action'], entity: AuditEntry['entity'], entityId: string, patientId: string,
   ): AuditEntry => ({
-    id: makeId('a'), timestamp: Date.now(), actorId: s.currentNurseId, action, entity, entityId,
-    detail: s.patients.find((p) => p.id === patientId)?.bedId ?? '',
+    id: makeId('a'), timestamp: Date.now(), actorId: s.currentNurseId, action, entity, entityId, patientId,
   });
 
   const patchProposal = (notes: Note[], noteId: string, proposalId: string, patch: Partial<Note['proposals'][number]>) =>
@@ -122,6 +127,65 @@ export const useAppStore = create<State & Actions>()((set, get) => {
         audit: [...s.audit, entry(s, 'undo', 'handover', id, h.patientId)],
       };
     }),
+
+    handOver: (patientIds, toId, message) => {
+      const s = get();
+      // The last handover must be reviewed before the patient moves on again.
+      const moving = patientIds.filter((id) => isAssigned(s, id) && !openHandover(s.handovers, id));
+      if (moving.length === 0 || toId === s.currentNurseId || !s.nurses.some((n) => n.id === toId)) return [];
+      const added = moving.map((patientId): Handover => ({
+        id: makeId('h'), patientId, shiftEndAt: Date.now(), acknowledgedBy: null, acknowledgedAt: null,
+        fromId: s.currentNurseId, message: message.trim(),
+      }));
+      set({
+        nurses: moveAssignment(s.nurses, moving, toId),
+        handovers: [...s.handovers, ...added],
+        requests: s.requests.filter((r) => !moving.includes(r.patientId)),
+        audit: [...s.audit, ...added.map((h) => entry(s, 'create', 'handover', h.id, h.patientId))],
+      });
+      return added.map((h) => h.id);
+    },
+
+    // Only the nurse who handed over can take it back, and only before it is acknowledged.
+    undoHandOver: (ids) => set((s) => {
+      const back = s.handovers.filter((h) => ids.includes(h.id) && h.fromId === s.currentNurseId && h.acknowledgedAt === null);
+      if (back.length === 0) return s;
+      return {
+        nurses: moveAssignment(s.nurses, back.map((h) => h.patientId), s.currentNurseId),
+        handovers: s.handovers.filter((h) => !back.includes(h)),
+        audit: [...s.audit, ...back.map((h) => entry(s, 'reject', 'handover', h.id, h.patientId))],
+      };
+    }),
+
+    requestHandover: (patientId) => set((s) => {
+      const asked = s.requests.some((r) => r.patientId === patientId && r.byId === s.currentNurseId);
+      if (asked || isAssigned(s, patientId)) return s;
+      const id = makeId('r');
+      return {
+        requests: [...s.requests, { id, patientId, byId: s.currentNurseId, at: Date.now() }],
+        audit: [...s.audit, entry(s, 'create', 'request', id, patientId)],
+      };
+    }),
+
+    setRoom: (patientId, room) => set((s) => {
+      if (!isAssigned(s, patientId)) return s;
+      return {
+        patients: s.patients.map((p) => (p.id === patientId ? { ...p, room: room.trim() || null } : p)),
+        audit: [...s.audit, entry(s, 'edit', 'room', patientId, patientId)],
+      };
+    }),
+
+    updateVisitor: (id, input) => {
+      if (!input.consentGiven) throw new Error('Consent is needed before a visitor is saved.');
+      set((s) => {
+        const old = s.visitors.find((v) => v.id === id);
+        if (!old || !isAssigned(s, old.patientId)) return s;
+        return {
+          visitors: s.visitors.map((v) => (v.id === id ? { ...v, ...input, patientId: old.patientId, consentGiven: true } : v)),
+          audit: [...s.audit, entry(s, 'edit', 'visitor', id, old.patientId)],
+        };
+      });
+    },
 
     addVisitor: (input) => {
       if (!input.consentGiven) throw new Error('Consent is needed before a visitor is saved.');

@@ -1,24 +1,25 @@
-import { StyleSheet, View } from 'react-native';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { AppText, Avatar, cardStyle, categoryLook, Chevron, Divider, NoteText, Press, TodoPill } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Note, Patient } from '@/data/types';
 import type { Fact } from '@/lib/facts';
-import { bedLabel, firstName, formatStampInline } from '@/lib/format';
+import { firstName, formatStampInline, withRoom } from '@/lib/format';
 import { space } from '@/theme';
 
 type CompactProps = { patient: Patient; todo: number; onPress: () => void };
+type TileProps = CompactProps & { style?: StyleProp<ViewStyle> };
 
-export function CompactPatientCard({ patient, todo, onPress }: CompactProps) {
+export function CompactPatientCard({ patient, todo, onPress, style }: TileProps) {
   return (
     <Press
       onPress={onPress}
-      accessibilityLabel={copy.home.patientLabel(patient.name, bedLabel(patient.bedId).toLowerCase(), todo)}
-      style={[cardStyle(), styles.compact]}
+      accessibilityLabel={copy.home.patientLabel(withRoom(patient), todo)}
+      style={[cardStyle(), styles.compact, style]}
     >
       <Avatar name={patient.name} size={48} photoUri={patient.photoUri} />
-      <View style={styles.flex}>
+      <View style={styles.grow}>
         <AppText variant="bodyStrong">{firstName(patient.name)}</AppText>
-        <AppText tone="muted">{patient.bedId}</AppText>
+        {patient.room ? <AppText tone="muted">{patient.room}</AppText> : null}
       </View>
       <TodoPill count={todo} />
     </Press>
@@ -32,7 +33,7 @@ export function PatientCard({ patient, todo, facts, latest, author, onPress }: P
   return (
     <Press
       onPress={onPress}
-      accessibilityLabel={`${copy.home.patientLabel(patient.name, bedLabel(patient.bedId).toLowerCase(), todo)} ${updated}`}
+      accessibilityLabel={`${copy.home.patientLabel(withRoom(patient), todo)} ${updated}`}
       accessibilityHint={copy.patients.hint}
       style={cardStyle()}
     >
@@ -41,7 +42,7 @@ export function PatientCard({ patient, todo, facts, latest, author, onPress }: P
         <View style={styles.names}>
           <AppText variant="heading">{patient.name}</AppText>
           <AppText tone="muted">
-            {copy.common.bed(patient.bedId)}{patient.isDementia ? ` · ${copy.common.dementia}` : ''}
+            {[copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(', ')}
           </AppText>
         </View>
         <TodoPill count={todo} />
@@ -70,7 +71,8 @@ export function FactLine({ fact }: { fact: Fact }) {
 }
 
 const styles = StyleSheet.create({
-  compact: { width: 156, gap: space.sm, padding: space.md },
+  compact: { gap: space.md },
+  grow: { flexGrow: 1 },
   flex: { flex: 1 },
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
   names: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },

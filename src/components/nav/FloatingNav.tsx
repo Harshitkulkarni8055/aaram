@@ -1,5 +1,5 @@
 import { usePathname } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BackHandler, Keyboard, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withSpring, withTiming,
@@ -10,11 +10,11 @@ import { color, motion, scrimOpacity, shadow } from '@/theme';
 import { QuickNoteButton } from './QuickNoteButton';
 import { QuickNotePanel } from './QuickNotePanel';
 import { TabRow } from './TabRow';
-import { hasNav, NAV_HEIGHT } from './useNavInset';
+import { hasNav, NAV_HEIGHT, NAV_OPEN_HEIGHT } from './useNavInset';
 
 export function FloatingNav() {
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const { width } = useWindowDimensions();
   const pathname = usePathname();
   const { open, setOpen } = useQuickNote();
   const progress = useSharedValue(0);
@@ -23,7 +23,7 @@ export function FloatingNav() {
   const margin = width < 360 ? 8 : 12;
   const bottom = Math.max(insets.bottom, 12);
   const pillWidth = width - margin * 2 - 8 - 64;
-  const panelHeight = 280 + Math.round(106 * (Math.min(fontScale, 1.3) - 1));
+  const [panelHeight, setPanelHeight] = useState(280); // measured, so larger text still fits
 
   useEffect(() => {
     progress.set(withSpring(open ? 1 : 0, open ? motion.panelOpen : motion.panelClose));
@@ -53,11 +53,11 @@ export function FloatingNav() {
     transform: [{ translateY: hidden.get() * (NAV_HEIGHT + bottom) }],
   }));
   const shell = useAnimatedStyle(() => ({
-    height: interpolate(progress.get(), [0, 1], [NAV_HEIGHT, panelHeight]),
-    borderRadius: interpolate(progress.get(), [0, 1], [38, 24]),
+    height: interpolate(progress.get(), [0, 1], [NAV_HEIGHT, NAV_OPEN_HEIGHT + panelHeight]),
+    borderRadius: interpolate(progress.get(), [0, 1], [NAV_HEIGHT / 2, 28]),
   }));
   const tabs = useAnimatedStyle(() => ({
-    opacity: interpolate(progress.get(), [0, 0.35], [1, 0], Extrapolation.CLAMP),
+    height: interpolate(progress.get(), [0, 1], [NAV_HEIGHT, NAV_OPEN_HEIGHT]),
   }));
   const panel = useAnimatedStyle(() => ({
     opacity: interpolate(progress.get(), [0.4, 0.85], [0, 1], Extrapolation.CLAMP),
@@ -81,19 +81,14 @@ export function FloatingNav() {
       <Animated.View style={[styles.dock, { left: margin, right: margin, bottom }, dock]}>
         <Animated.View style={[styles.shell, { width: pillWidth }, shell]}>
           <Animated.View
-            style={[styles.tabs, { pointerEvents: open ? 'none' : 'auto' }, tabs]}
-            accessibilityElementsHidden={open}
-            importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
-          >
-            <TabRow />
-          </Animated.View>
-          <Animated.View
-            style={[styles.panel, { height: panelHeight, pointerEvents: open ? 'auto' : 'none' }, panel]}
+            style={[styles.panel, { pointerEvents: open ? 'auto' : 'none' }, panel]}
+            onLayout={(e) => setPanelHeight(e.nativeEvent.layout.height)}
             accessibilityElementsHidden={!open}
             importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
           >
             <QuickNotePanel />
           </Animated.View>
+          <Animated.View style={[styles.tabs, tabs]}><TabRow progress={progress} /></Animated.View>
         </Animated.View>
         <QuickNoteButton iconStyle={plus} />
       </Animated.View>
@@ -107,6 +102,6 @@ const styles = StyleSheet.create({
   dock: { position: 'absolute', flexDirection: 'row', alignItems: 'flex-end', gap: 8, pointerEvents: 'box-none' },
   shell: { backgroundColor: color.navBg, overflow: 'hidden', borderWidth: 1, borderColor: color.navTile, boxShadow: shadow.nav },
   // -1 lines the content up with the outer edge of the 1 px border.
-  tabs: { position: 'absolute', left: -1, right: -1, bottom: -1, height: NAV_HEIGHT },
-  panel: { position: 'absolute', left: -1, right: -1, bottom: -1 },
+  tabs: { position: 'absolute', left: -1, right: -1, bottom: -1 },
+  panel: { position: 'absolute', left: -1, right: -1, bottom: NAV_OPEN_HEIGHT - 1 },
 });

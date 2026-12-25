@@ -2,13 +2,14 @@ import { useRouter } from 'expo-router';
 import { Plus, UsersRound } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { AppText, Avatar, Card, EmptyState, SecondaryButton, SectionTitle } from '@/components/ui';
+import { AppText, Avatar, Card, EmptyState, PrimaryButton, SecondaryButton, SectionTitle, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient, Visitor } from '@/data/types';
 import { firstName, formatDate } from '@/lib/format';
 import { useAppStore } from '@/store/useAppStore';
 import { color, radius, space, type } from '@/theme';
 import { NursePrompt } from './NursePrompt';
+import { VoicePlayer } from './VoicePlayer';
 
 export function PeopleTab({ patient }: { patient: Patient }) {
   const router = useRouter();
@@ -19,6 +20,7 @@ export function PeopleTab({ patient }: { patient: Patient }) {
     () => visitors.filter((v) => v.patientId === patient.id).sort((a, b) => b.visitedAt - a.visitedAt),
     [visitors, patient.id],
   );
+  const edit = (v: Visitor) => router.push(`/visitor/new?patientId=${patient.id}&visitorId=${v.id}`);
   const q = query.trim().toLowerCase();
   const shown = mine.filter((v) => `${v.name} ${v.relationship}`.toLowerCase().includes(q));
 
@@ -44,7 +46,7 @@ export function PeopleTab({ patient }: { patient: Patient }) {
           <View style={styles.row}>
             <Avatar
               name={v.name}
-              size={96}
+              size={120}
               photoUri={v.photoUri}
               a11yLabel={v.photoUri ? copy.people.photo(v.name, v.relationship) : copy.people.noPhoto(v.name)}
             />
@@ -55,7 +57,17 @@ export function PeopleTab({ patient }: { patient: Patient }) {
               <AppText variant="caption" tone="muted">{formatDate(v.visitedAt)}</AppText>
             </View>
           </View>
-          <SecondaryButton label={copy.people.prompt} a11yLabel={`${copy.people.prompt}, ${v.name}`} onPress={() => setPrompt(v)} />
+          {v.voiceUri ? <VoicePlayer uri={v.voiceUri} ms={v.voiceMs} name={v.name} /> : null}
+          <PrimaryButton
+            label={copy.people.prompt(firstName(patient.name))}
+            a11yLabel={`${copy.people.prompt(firstName(patient.name))}, ${v.name}`}
+            onPress={() => setPrompt(v)}
+          />
+          <TextButton
+            label={v.photoUri ? copy.people.edit : copy.people.addPhoto}
+            a11yLabel={`${v.photoUri ? copy.people.edit : copy.people.addPhoto}, ${v.name}`}
+            onPress={() => edit(v)}
+          />
         </Card>
       ))}
       <SecondaryButton label={copy.people.add} icon={Plus} onPress={() => router.push(`/visitor/new?patientId=${patient.id}`)} />

@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Keyboard, Mic } from 'lucide-react-native';
+import { ArrowLeftRight, Keyboard, Mic } from 'lucide-react-native';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { copy } from '@/constants/copy';
@@ -12,7 +12,9 @@ import { color, navType, type } from '@/theme';
 import { NoteTile } from './NoteTile';
 import { PatientChoice } from './PatientChoice';
 
-const STEP = 88; // one choice plus its gap
+const FIT = 3; // up to three patients share the width; more than that scroll
+const WIDTH = 88;
+const GAP = 8;
 
 export function QuickNotePanel() {
   const router = useRouter();
@@ -21,19 +23,30 @@ export function QuickNotePanel() {
   const heading = useRef<ComponentRef<typeof Text>>(null);
   const row = useRef<ComponentRef<typeof ScrollView>>(null);
   const chosen = patients.find((p) => p.id === patientId);
+  const fits = patients.length <= FIT;
 
   useEffect(() => {
     if (!open) return;
     focusOn(heading.current);
     const at = patients.findIndex((p) => p.id === useQuickNote.getState().patientId);
-    row.current?.scrollTo({ x: Math.max(0, at) * STEP, animated: false });
+    row.current?.scrollTo({ x: Math.max(0, at) * (WIDTH + GAP), animated: false });
   }, [open, patients]);
 
-  const start = (kind: 'record' | 'type') => {
-    if (!chosen) return;
+  // With nobody chosen, the next screen asks who it is for. The app never guesses.
+  const start = (path: '/note/record' | '/note/type' | '/handover') => {
     setOpen(false);
-    router.push(`/note/${kind}?patientId=${chosen.id}`);
+    router.push(chosen ? `${path}?patientId=${chosen.id}` : path);
   };
+
+  const choices = patients.map((p) => (
+    <PatientChoice
+      key={p.id}
+      patient={p}
+      selected={p.id === patientId}
+      onSelect={(id) => { haptics.select(); selectPatient(id); }}
+      style={fits ? styles.share : styles.fixed}
+    />
+  ));
 
   return (
     <View style={styles.panel}>
@@ -44,27 +57,25 @@ export function QuickNotePanel() {
         <Text style={styles.none} maxFontSizeMultiplier={1.3}>{copy.nav.noPatients}</Text>
       ) : (
         <>
-          <ScrollView
-            ref={row}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.scroll}
-            contentContainerStyle={styles.patients}
-            accessibilityRole="radiogroup"
-            accessibilityLabel={copy.nav.choosePatient}
-          >
-            {patients.map((p) => (
-              <PatientChoice
-                key={p.id}
-                patient={p}
-                selected={p.id === patientId}
-                onSelect={(id) => { haptics.select(); selectPatient(id); }}
-              />
-            ))}
-          </ScrollView>
-          <View style={styles.tiles}>
-            <NoteTile label={copy.nav.record} icon={Mic} disabled={!chosen} onPress={() => start('record')} />
-            <NoteTile label={copy.nav.type} icon={Keyboard} disabled={!chosen} onPress={() => start('type')} />
+          {fits ? (
+            <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={copy.nav.choosePatient}>{choices}</View>
+          ) : (
+            <ScrollView
+              ref={row}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.scroll}
+              contentContainerStyle={styles.scrollRow}
+              accessibilityRole="radiogroup"
+              accessibilityLabel={copy.nav.choosePatient}
+            >
+              {choices}
+            </ScrollView>
+          )}
+          <View style={styles.row}>
+            <NoteTile main label={copy.nav.record} icon={Mic} onPress={() => start('/note/record')} />
+            <NoteTile label={copy.nav.type} icon={Keyboard} onPress={() => start('/note/type')} />
+            <NoteTile label={copy.nav.handOver} icon={ArrowLeftRight} onPress={() => start('/handover')} />
           </View>
         </>
       )}
@@ -73,11 +84,12 @@ export function QuickNotePanel() {
 }
 
 const styles = StyleSheet.create({
-  panel: { flex: 1, padding: 16 },
+  panel: { padding: 16, paddingBottom: 12, gap: 12 },
   heading: { ...navType.heading, color: color.navActive },
-  none: { ...type.body, color: color.navText, marginTop: 12 },
-  // The row bleeds to the panel edges. 6 of its top space is padding, so the ring is not clipped.
-  scroll: { flexGrow: 0, marginHorizontal: -16, marginTop: 6 },
-  patients: { paddingHorizontal: 16, paddingTop: 6, gap: 8 },
-  tiles: { flexDirection: 'row', gap: 12, marginTop: 16 },
+  none: { ...type.body, color: color.navText },
+  row: { flexDirection: 'row', gap: GAP },
+  share: { flex: 1 },
+  fixed: { width: WIDTH },
+  scroll: { flexGrow: 0, marginHorizontal: -16 },
+  scrollRow: { paddingHorizontal: 16, gap: GAP },
 });

@@ -9,7 +9,7 @@ import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
 import type { Proposal } from '@/data/types';
 import { medicalFirst } from '@/lib/facts';
-import { formatTime } from '@/lib/format';
+import { formatTime, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { makeId } from '@/lib/id';
 import { parseNote } from '@/lib/parseNote';
@@ -92,7 +92,7 @@ export default function Review() {
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={copy.note.reviewTitle} subtitle={`${patient.name} · ${patient.bedId}`} onBack={leave} />
+        <ScreenHeader title={copy.note.reviewTitle} subtitle={withRoom(patient)} onBack={leave} />
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {voice ? <InfoNote text={copy.sampleTranscript} /> : null}
           <View style={styles.gap}>

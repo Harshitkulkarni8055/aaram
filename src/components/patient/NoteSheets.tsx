@@ -5,7 +5,7 @@ import {
 } from '@/components/ui';
 import { copy, languageName } from '@/constants/copy';
 import type { Category, Note, Proposal } from '@/data/types';
-import { formatFull } from '@/lib/format';
+import { formatFull, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
@@ -78,7 +78,7 @@ function ConfirmBody({ note, proposal, patient, onClose }: BodyProps) {
         </>
       )}
     >
-      <AppText tone="muted">{patient.name} · {copy.common.bed(patient.bedId)}</AppText>
+      <AppText tone="muted">{withRoom(patient)}</AppText>
       <CategoryChip category={category} needsCategory={needsChoice && !chosen} />
       <NoteText strong quoted text={proposal.text} language={note.language} />
       <SourceNote note={note} proposal={proposal} />
@@ -97,9 +97,10 @@ export function SourceSheet({ target, onClose }: SheetProps) {
   const found = useTarget(target);
   const nameOf = useNurseName();
   if (!found) return null;
-  const { note, proposal } = found;
+  const { note, proposal, patient } = found;
   return (
     <BottomSheet visible title={copy.sheet.source} onClose={onClose} footer={<PrimaryButton label={copy.common.close} onPress={onClose} />}>
+      <AppText tone="muted">{withRoom(patient)}</AppText>
       <NoteText text={note.originalText} language={note.language} highlight={proposal.text} />
       <AppText tone="muted">{copy.recordedBy(nameOf(note.authorId), formatFull(note.timestamp))}</AppText>
       <View style={styles.row}>
@@ -114,7 +115,7 @@ export function SourceSheet({ target, onClose }: SheetProps) {
 }
 
 const styles = StyleSheet.create({
-  source: { gap: space.xs, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.border, backgroundColor: color.bg },
+  source: { gap: space.xs, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: color.border, backgroundColor: color.wash },
   choose: { gap: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
 });

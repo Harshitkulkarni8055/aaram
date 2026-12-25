@@ -1,8 +1,9 @@
 import type { Handover, Note, Nurse, Patient } from '@/data/types';
+import { holderOf } from './handover';
 
 export type LogFilter = 'all' | 'mine' | 'review' | 'unsynced';
 export type LogItem = {
-  note: Note; patient: Patient; author: string; restricted: boolean; handoverOpen: boolean;
+  note: Note; patient: Patient; author: string; holder: string; restricted: boolean; handoverOpen: boolean;
 };
 
 export function buildLog(
@@ -18,6 +19,7 @@ export function buildLog(
       note,
       patient,
       author: data.nurses.find((n) => n.id === note.authorId)?.name ?? '',
+      holder: holderOf(data.nurses, patient.id)?.name ?? '',
       restricted: !data.assignedIds.includes(patient.id),
       handoverOpen: data.handovers.some((h) => h.patientId === patient.id && h.acknowledgedAt === null),
     }];
@@ -27,8 +29,8 @@ export function buildLog(
     if (filter === 'review' && !item.handoverOpen) return false;
     if (filter === 'unsynced' && item.note.syncStatus !== 'local') return false;
     if (!q) return true;
-    // Restricted entries match bed and author only: matching hidden text would reveal it.
-    const fields = [item.patient.bedId, item.author];
+    // Restricted entries match room and nurses only: matching hidden text would reveal it.
+    const fields = [item.patient.room ?? '', item.author, item.holder];
     if (!item.restricted) fields.push(item.patient.name, item.note.originalText);
     return fields.some((f) => f.toLowerCase().includes(q));
   });

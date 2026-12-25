@@ -7,6 +7,7 @@ import { LanguageChips } from '@/components/note/LanguageChips';
 import { AppText, AskSheet, PrimaryButton, Screen, ScreenHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient } from '@/data/types';
+import { withRoom } from '@/lib/format';
 import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients, useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
@@ -41,7 +42,7 @@ function TypeNote({ patient }: { patient: Patient }) {
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={copy.note.typedTitle} subtitle={`${patient.name} · ${patient.bedId}`} icon="close" onBack={leave} />
+        <ScreenHeader title={copy.note.typedTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <LanguageChips value={language} onChange={(l) => updateDraft({ language: l })} />
           <TextInput
