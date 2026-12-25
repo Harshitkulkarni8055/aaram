@@ -832,7 +832,7 @@ Question it answers: **"Who am I caring for, and what should I know before I wal
 - Sort: patients with something to do first, then by bed ID.
 - **PatientCard:** surface, 1 dp border, radius `lg`, padding 16 dp. The whole card is one button to `/patient/{id}?tab=overview`.
   - Top row: 56 dp avatar, name (`heading`), `Bed {bedId}` (`body`), StatusPill at the right. Drop the pill below the name when it does not fit. Add `· Dementia` to the bed line when `isDementia`.
-  - Middle: up to 3 confirmed preference or avoid items, newest first, original wording. `preference` uses a heart icon, `avoid` a crossed-circle icon.
+  - Middle: up to 3 confirmed preference or avoid items, newest first, original wording. `preference` uses a heart icon, `avoid` a crossed-circle icon. These icons are 18 dp in `muted`, centred on the first line of text.
   - Bottom: `Updated {time} by {author}` (`caption`, muted).
 - To-do count = pending flags + (1 if the handover is unacknowledged).
 
@@ -1306,6 +1306,7 @@ Show the People tab only when `patient.isDementia` is true. Redirect `/visitor/n
 
 - Place consent **above** the photo buttons, and disable those buttons until it is checked. Consent comes before the photograph.
 - If consent is unchecked later, remove the photo and disable Save.
+- Hide the "Save visitor" bar while the keyboard is open, so the fields keep the space. Scrolling the form closes the keyboard.
 - "Save visitor" stays disabled until the required fields and consent are complete. Show a field's error when the nurse leaves it empty, and show the consent message as helper text until the box is ticked. Enforce consent again inside `addVisitor`; throw if it is false.
 - Use `expo-image-picker` with `mediaTypes: ['images']`, `quality: 0.6`. Call `requestCameraPermissionsAsync` only when "Take photo" is pressed. Handle `canceled` silently.
 - Store only the returned URI, in memory. Do not upload it or save it to the gallery.

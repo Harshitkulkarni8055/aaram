@@ -25,8 +25,8 @@ export function SegmentedTabs({ tabs, value, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', minHeight: tap.min, borderRadius: radius.md, backgroundColor: color.brand50 },
-  tab: { flex: 1, minHeight: tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, paddingHorizontal: space.xs },
+  track: { flexDirection: 'row', padding: space.xs, borderRadius: radius.md, backgroundColor: color.brand50 },
+  tab: { flex: 1, minHeight: tap.min, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, paddingHorizontal: space.xs },
   on: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.border },
   label: { textAlign: 'center' },
   line: { height: 2, width: 48, borderRadius: radius.pill },
