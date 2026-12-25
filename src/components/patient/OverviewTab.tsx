@@ -130,5 +130,5 @@ const styles = StyleSheet.create({
   tight: { paddingVertical: space.xs },
   factRow: { minHeight: tap.min, justifyContent: 'center', paddingVertical: space.sm },
   line: { height: 1, backgroundColor: color.border },
-  link: { alignSelf: 'flex-start' },
+  link: { alignSelf: 'flex-start', marginLeft: -space.xs },
 });

@@ -8,11 +8,13 @@ import { AppText } from './AppText';
 import { SecondaryButton } from './Buttons';
 import { Press } from './Press';
 
-export function SafetyBanner() {
+// onBrand sits on the Home gradient, where yellow would fight the orange.
+export function SafetyBanner({ onBrand = false }: { onBrand?: boolean }) {
+  const tone = onBrand ? 'ink' : 'pending';
   return (
-    <View style={styles.banner} accessible accessibilityLabel={copy.banner}>
-      <TriangleAlert size={16} strokeWidth={2} color={color.pending} />
-      <AppText variant="caption" tone="pending" style={styles.flexText}>{copy.banner}</AppText>
+    <View style={[styles.banner, onBrand && styles.onBrand]} accessible accessibilityLabel={copy.banner}>
+      <TriangleAlert size={16} strokeWidth={2} color={color[tone]} />
+      <AppText variant="caption" tone={tone} style={styles.flexText}>{copy.banner}</AppText>
     </View>
   );
 }
@@ -22,7 +24,7 @@ export function Screen({ children, fixedBanner = true }: { children: ReactNode; 
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.screen}>
-      <View style={{ height: insets.top, backgroundColor: color.pendingBg }} />
+      <View style={{ height: insets.top, backgroundColor: fixedBanner ? color.pendingBg : color.brand500 }} />
       {fixedBanner ? <SafetyBanner /> : null}
       {children}
     </View>
@@ -87,6 +89,7 @@ const styles = StyleSheet.create({
     minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: space.sm,
     paddingHorizontal: space.lg, paddingVertical: space.xs, backgroundColor: color.pendingBg,
   },
+  onBrand: { backgroundColor: 'transparent' },
   flexText: { flex: 1 },
   header: { minHeight: 56, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs },
   headerText: { flex: 1, paddingVertical: space.xs },

@@ -8,6 +8,7 @@ import { PatientRow } from '@/components/patient/PatientPicker';
 import { AppText, Avatar, Screen, ScreenHeader, SectionTitle } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import { firstName } from '@/lib/format';
+import { holderOf } from '@/lib/handover';
 import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients, useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
@@ -20,6 +21,7 @@ export default function Profile() {
   const nurse = useCurrentNurse();
   const assigned = useAssignedPatients();
   const patients = useAppStore((s) => s.patients);
+  const nurses = useAppStore((s) => s.nurses);
   const notes = useAppStore((s) => s.notes);
   const mine = useMemo(
     () => notes.filter((n) => n.authorId === nurse.id).sort((a, b) => b.timestamp - a.timestamp).slice(0, 5),
@@ -48,7 +50,7 @@ export default function Profile() {
             const patient = patients.find((p) => p.id === note.patientId);
             if (!patient) return null;
             if (!nurse.assignedPatientIds.includes(patient.id)) {
-              return <LogEntry key={note.id} item={{ note, patient, author: nurse.name, restricted: true, handoverOpen: false }} onPress={() => {}} />;
+              return <LogEntry key={note.id} item={{ note, patient, author: nurse.name, holder: holderOf(nurses, patient.id)?.name ?? '', restricted: true, handoverOpen: false }} onPress={() => {}} />;
             }
             return <CompactNoteCard key={note.id} note={note} patient={patient} author={firstName(nurse.name)} onPress={() => open(patient.id, 'timeline')} />;
           })}

@@ -29,7 +29,7 @@ export default function MyPatients() {
       facts: confirmedFacts(notes, patient.id, ['preference', 'avoid']).slice(0, 3),
       latest: notes.filter((n) => n.patientId === patient.id).sort((a, b) => b.timestamp - a.timestamp)[0],
     }))
-    .sort((a, b) => Number(b.todo > 0) - Number(a.todo > 0) || a.patient.bedId.localeCompare(b.patient.bedId)),
+    .sort((a, b) => Number(b.todo > 0) - Number(a.todo > 0) || a.patient.name.localeCompare(b.patient.name)),
   [patients, notes, handovers]);
 
   return (

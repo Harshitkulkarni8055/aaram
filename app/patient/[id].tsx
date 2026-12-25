@@ -5,9 +5,13 @@ import { useNavInset } from '@/components/nav/useNavInset';
 import { OverviewTab } from '@/components/patient/OverviewTab';
 import { type PatientTab, SegmentedTabs } from '@/components/patient/SegmentedTabs';
 import { TimelineTab } from '@/components/patient/TimelineTab';
-import { AppText, Avatar, EmptyState, NotFound, Screen, ScreenHeader } from '@/components/ui';
+import { AskHandover } from '@/components/patient/AskHandover';
+import { PatientHeader } from '@/components/patient/PatientHeader';
+import { EmptyState, NotFound, Screen, ScreenHeader } from '@/components/ui';
 import { PeopleTab } from '@/components/visitor/PeopleTab';
 import { copy } from '@/constants/copy';
+import { firstName, maskedName } from '@/lib/format';
+import { holderOf } from '@/lib/handover';
 import { useLeave } from '@/lib/useLeave';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
@@ -19,6 +23,7 @@ export default function PatientDetail() {
   const leave = useLeave('/patients');
   const nurse = useCurrentNurse();
   const patient = useAppStore((s) => s.patients.find((p) => p.id === id));
+  const holder = useAppStore((s) => holderOf(s.nurses, id));
   const inset = useNavInset();
   if (!patient) return <NotFound />;
 
@@ -29,13 +34,10 @@ export default function PatientDetail() {
 
   return (
     <Screen>
-      <ScreenHeader title={patient.name} onBack={leave} />
+      <ScreenHeader title={assigned ? patient.name : maskedName(patient)} onBack={leave} />
       {assigned ? (
-        <ScrollView stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: inset }}>
-          <View style={styles.meta}>
-            <Avatar name={patient.name} size={48} photoUri={patient.photoUri} />
-            <AppText style={styles.flex}>{copy.common.bed(patient.bedId)} · {copy.patient.age(patient.age)}</AppText>
-          </View>
+        <ScrollView keyboardShouldPersistTaps="handled" stickyHeaderIndices={[1]} contentContainerStyle={{ paddingBottom: inset }}>
+          <PatientHeader patient={patient} />
           <View style={styles.tabs}><SegmentedTabs tabs={tabs} value={current} onChange={show} /></View>
           <View style={styles.content}>
             {current === 'overview' ? <OverviewTab patient={patient} /> : null}
@@ -44,15 +46,16 @@ export default function PatientDetail() {
           </View>
         </ScrollView>
       ) : (
-        <EmptyState icon={Lock} title={copy.common.bed(patient.bedId)} body={copy.restricted} />
+        <View style={styles.content}>
+          <EmptyState icon={Lock} title={maskedName(patient)} body={copy.restricted(firstName(holder?.name ?? ''))} />
+          <AskHandover patient={patient} />
+        </View>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  meta: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg },
   tabs: { paddingHorizontal: space.lg, paddingVertical: space.sm, backgroundColor: color.bg },
   content: { paddingHorizontal: space.lg, paddingTop: space.sm },
-  flex: { flex: 1 },
 });

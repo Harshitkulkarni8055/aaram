@@ -4,7 +4,7 @@ import { initials } from '@/lib/format';
 import { color, radius, type } from '@/theme';
 import { AppText } from './AppText';
 
-type Props = { name: string; size: 40 | 48 | 56 | 88 | 96 | 240; photoUri?: string | null; a11yLabel?: string };
+type Props = { name: string; size: number; photoUri?: string | null; a11yLabel?: string };
 
 export function Avatar({ name, size, photoUri, a11yLabel }: Props) {
   const shape = { width: size, height: size, borderRadius: size >= 96 ? radius.md : radius.pill };

@@ -1,16 +1,16 @@
 import { StyleSheet, View } from 'react-native';
 import { AppText, Avatar, cardStyle, Chevron, Press } from '@/components/ui';
 import type { Patient } from '@/data/types';
-import { bedLabel } from '@/lib/format';
+import { withRoom } from '@/lib/format';
 import { space } from '@/theme';
 
 export function PatientRow({ patient, onPress }: { patient: Patient; onPress: () => void }) {
   return (
-    <Press onPress={onPress} accessibilityLabel={`${patient.name}, ${bedLabel(patient.bedId).toLowerCase()}`} style={[cardStyle(), styles.row]}>
+    <Press onPress={onPress} accessibilityLabel={withRoom(patient)} style={[cardStyle(), styles.row]}>
       <Avatar name={patient.name} size={40} photoUri={patient.photoUri} />
       <View style={styles.flex}>
         <AppText variant="bodyStrong">{patient.name}</AppText>
-        <AppText tone="muted">{patient.bedId}</AppText>
+        {patient.room ? <AppText tone="muted">{patient.room}</AppText> : null}
       </View>
       <Chevron />
     </Press>

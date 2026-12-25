@@ -47,10 +47,13 @@ export function formatTimer(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-export function bedLabel(bedId: string): string {
-  const m = /^W(\d+)-(\d+)$/.exec(bedId);
-  return m ? `Ward ${Number(m[1])}, bed ${Number(m[2])}` : bedId;
-}
+type Named = { name: string; room: string | null };
+
+// The room appears only after a nurse has added it.
+export const withRoom = (p: Named) => (p.room ? `${p.name}, ${p.room}` : p.name);
+
+// For a patient the nurse has no access to: enough to tell two apart, no name.
+export const maskedName = (p: Named) => p.room ?? `Patient ${initials(p.name)}`;
 
 export const firstName = (name: string) => name.split(' ')[0];
 

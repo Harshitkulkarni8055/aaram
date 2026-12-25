@@ -5,9 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, EmptyState, Screen, ScreenHeader } from '@/components/ui';
 import { auditSentence, copy } from '@/constants/copy';
 import type { AuditEntry } from '@/data/types';
-import { formatFull, groupByDay } from '@/lib/format';
+import { formatFull, groupByDay, maskedName } from '@/lib/format';
 import { useLeave } from '@/lib/useLeave';
-import { useNurseName } from '@/store/selectors';
+import { useCurrentNurse, useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { color, space, tap } from '@/theme';
 
@@ -22,6 +22,13 @@ export default function AuditLog() {
   const insets = useSafeAreaInsets();
   const audit = useAppStore((s) => s.audit);
   const nameOf = useNurseName();
+  const nurse = useCurrentNurse();
+  const patients = useAppStore((s) => s.patients);
+  const patientLabel = (id: string) => {
+    const p = patients.find((x) => x.id === id);
+    if (!p) return '';
+    return nurse.assignedPatientIds.includes(id) ? p.name : maskedName(p);
+  };
   // Entries are appended in order, so reversing keeps ties from one action in the right order.
   const rows = useMemo(
     () => groupByDay([...audit].reverse(), (e) => e.timestamp).flatMap((g): Row[] => [
@@ -45,7 +52,7 @@ export default function AuditLog() {
             <View style={styles.row} accessible>
               <Icon size={24} strokeWidth={2} color={color.muted} />
               <View style={styles.flex}>
-                <AppText>{auditSentence(item.entry, nameOf(item.entry.actorId))}</AppText>
+                <AppText>{auditSentence(item.entry, nameOf(item.entry.actorId), patientLabel(item.entry.patientId))}</AppText>
                 <AppText variant="caption" tone="muted">{formatFull(item.entry.timestamp)}</AppText>
               </View>
             </View>
