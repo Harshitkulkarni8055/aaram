@@ -4,6 +4,7 @@ export const color = {
   brand50: '#FFF1E6', brand200: '#FFD3AD', brand500: '#FF7A00',
   brand600: '#F06E00', brand700: '#B84700',
   slate600: '#4A5670', slate700: '#3B455B', onDark: '#FFFFFF',
+  imageEdge: 'rgba(0,0,0,0.1)',
   confirmed: '#0F7A5A', confirmedBg: '#E3F6EF',
   pending: '#8A5300', pendingBg: '#FFF4D6',
   critical: '#B42318', criticalBg: '#FDECEA',
@@ -22,12 +23,12 @@ export const radius = { sm: 12, md: 16, lg: 24, pill: 999 } as const;
 export const tap = { min: 48, primary: 56 } as const;
 
 export const type = {
-  display: { fontFamily: 'NotoSans_700Bold', fontSize: 32, lineHeight: 40 },
-  title: { fontFamily: 'NotoSans_700Bold', fontSize: 24, lineHeight: 32 },
-  heading: { fontFamily: 'NotoSans_600SemiBold', fontSize: 18, lineHeight: 26 },
-  body: { fontFamily: 'NotoSans_400Regular', fontSize: 16, lineHeight: 24 },
-  bodyStrong: { fontFamily: 'NotoSans_600SemiBold', fontSize: 16, lineHeight: 24 },
-  caption: { fontFamily: 'NotoSans_500Medium', fontSize: 13, lineHeight: 18 },
+  display: { fontFamily: 'Barlow_700Bold', fontSize: 32, lineHeight: 40 },
+  title: { fontFamily: 'Barlow_700Bold', fontSize: 24, lineHeight: 32 },
+  heading: { fontFamily: 'Barlow_600SemiBold', fontSize: 18, lineHeight: 26 },
+  body: { fontFamily: 'Barlow_400Regular', fontSize: 16, lineHeight: 24 },
+  bodyStrong: { fontFamily: 'Barlow_600SemiBold', fontSize: 16, lineHeight: 24 },
+  caption: { fontFamily: 'Barlow_500Medium', fontSize: 13, lineHeight: 18 },
 } as const;
 
 // Note text by script. Hindi and Telugu need taller lines so vowel signs are not clipped.
@@ -45,12 +46,12 @@ export const noteType = {
 
 // Sizes used only by the navigation bar and its panel.
 export const navType = {
-  tab: { fontFamily: 'NotoSans_600SemiBold', fontSize: 13, lineHeight: 16 },
-  badge: { fontFamily: 'NotoSans_700Bold', fontSize: 13, lineHeight: 16 },
-  heading: { fontFamily: 'NotoSans_700Bold', fontSize: 18, lineHeight: 24 },
-  name: { fontFamily: 'NotoSans_600SemiBold', fontSize: 14, lineHeight: 20 },
-  bed: { fontFamily: 'NotoSans_400Regular', fontSize: 13, lineHeight: 18 },
-  tile: { fontFamily: 'NotoSans_600SemiBold', fontSize: 16, lineHeight: 22 },
+  tab: { fontFamily: 'Barlow_600SemiBold', fontSize: 13, lineHeight: 16 },
+  badge: { fontFamily: 'Barlow_700Bold', fontSize: 13, lineHeight: 16 },
+  heading: { fontFamily: 'Barlow_700Bold', fontSize: 18, lineHeight: 24 },
+  name: { fontFamily: 'Barlow_600SemiBold', fontSize: 14, lineHeight: 20 },
+  bed: { fontFamily: 'Barlow_400Regular', fontSize: 13, lineHeight: 18 },
+  tile: { fontFamily: 'Barlow_600SemiBold', fontSize: 16, lineHeight: 22 },
 } as const;
 
 export const scrimOpacity = 0.48;

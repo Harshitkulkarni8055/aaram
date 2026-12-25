@@ -2,8 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, UsersRound } from 'lucide-react-native';
 import { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, Avatar, Chevron, EmptyState, InfoNote, Press, PrimaryButton, Screen, ScreenHeader, SectionTitle } from '@/components/ui';
+import { AppText, Avatar, Chevron, EmptyState, FormFooter, InfoNote, Press, PrimaryButton, Screen, ScreenHeader, SectionTitle } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import { pendingFacts } from '@/lib/facts';
 import { firstName, withRoom } from '@/lib/format';
@@ -21,7 +20,6 @@ export default function HandOver() {
   const params = useLocalSearchParams<{ patientId?: string; to?: string }>();
   const router = useRouter();
   const leave = useLeave();
-  const insets = useSafeAreaInsets();
   const nurse = useCurrentNurse();
   const patients = useAssignedPatients();
   const notes = useAppStore((s) => s.notes);
@@ -110,9 +108,9 @@ export default function HandOver() {
               </View>
               {to && chosen.length > 0 ? <InfoNote text={t.effect(toName, chosen.length)} /> : null}
             </ScrollView>
-            <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+            <FormFooter>
               <PrimaryButton label={to ? t.saveTo(toName) : t.save} disabled={!to || chosen.length === 0} onPress={save} />
-            </View>
+            </FormFooter>
           </>
         )}
       </KeyboardAvoidingView>
@@ -167,5 +165,4 @@ const styles = StyleSheet.create({
     ...type.body, minHeight: 96, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.border,
     backgroundColor: color.surface, color: color.ink,
   },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm },
 });

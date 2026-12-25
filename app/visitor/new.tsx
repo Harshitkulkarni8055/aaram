@@ -4,8 +4,7 @@ import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'exp
 import { Camera, Check, Image as ImageIcon } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, AskSheet, ChoiceChips, NotFound, Press, PrimaryButton, Screen, ScreenHeader, SecondaryButton } from '@/components/ui';
+import { AppText, AskSheet, ChoiceChips, FormFooter, NotFound, Press, PrimaryButton, Screen, ScreenHeader, SecondaryButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient, Visitor } from '@/data/types';
 import { VoiceRecorder, type Voice } from '@/components/visitor/VoiceRecorder';
@@ -38,7 +37,6 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
   const router = useRouter();
   const patientHref = `/patient/${patient.id}?tab=people` as const;
   const leave = useLeave(patientHref);
-  const insets = useSafeAreaInsets();
   const [name, setName] = useState(visitor?.name ?? '');
   const listed = !visitor || t.relationships.includes(visitor.relationship);
   const [choice, setChoice] = useState<string | null>(listed ? visitor?.relationship ?? null : OTHER);
@@ -116,7 +114,7 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
         <ScreenHeader title={visitor ? t.editTitle : t.title} subtitle={withRoom(patient)} icon="close" onBack={leave} />
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <Field
             label={t.name}
             value={name}
@@ -211,9 +209,9 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
             <VoiceRecorder value={voice} name={cleanName} disabled={!consent} onChange={setVoice} onRecording={setRecording} />
           </View>
         </ScrollView>
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        <FormFooter hideWhileTyping>
           <PrimaryButton label={t.save} disabled={!complete} onPress={save} />
-        </View>
+        </FormFooter>
       </KeyboardAvoidingView>
       <AskSheet
         visible={!!ask}
@@ -265,7 +263,6 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   boxOn: { backgroundColor: color.slate600 },
-  photo: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg },
+  photo: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: color.imageEdge },
   preview: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: color.brand50 },
-  footer: { paddingHorizontal: space.lg, paddingTop: space.sm },
 });
