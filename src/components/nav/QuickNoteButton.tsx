@@ -34,7 +34,7 @@ export function QuickNoteButton({ iconStyle }: { iconStyle: AnimatedStyle<ViewSt
   };
 
   return (
-    <View ref={ref} style={styles.wrap}>
+    <View ref={ref}>
       <Press
         scaleTo="circle"
         onPress={toggle}
@@ -53,7 +53,6 @@ export function QuickNoteButton({ iconStyle }: { iconStyle: AnimatedStyle<ViewSt
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginBottom: 6 },
   circle: {
     width: 64, height: 64, borderRadius: radius.pill, backgroundColor: color.brand500,
     alignItems: 'center', justifyContent: 'center', boxShadow: shadow.nav,

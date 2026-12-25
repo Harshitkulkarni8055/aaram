@@ -1,15 +1,15 @@
 export const color = {
-  bg: '#FAF8F7', surface: '#FFFFFF', border: '#E8E4E1',
+  bg: '#FFFFFF', wash: '#FAF8F7', surface: '#FFFFFF', border: '#E8E4E1',
   ink: '#1F2430', muted: '#5B6475',
-  brand50: '#FFF1E8', brand300: '#FF9A4E', brand500: '#FF6B1A',
-  brand600: '#E8540C', brand700: '#C2410C', brand800: '#B93A0A',
+  brand50: '#FFF1E6', brand200: '#FFD3AD', brand500: '#FF7A00',
+  brand600: '#F06E00', brand700: '#B84700',
   slate600: '#4A5670', slate700: '#3B455B', onDark: '#FFFFFF',
   confirmed: '#0F7A5A', confirmedBg: '#E3F6EF',
   pending: '#8A5300', pendingBg: '#FFF4D6',
   critical: '#B42318', criticalBg: '#FDECEA',
   info: '#1D5FA8', infoBg: '#E8F1FB',
   care: '#6B3FA0', careBg: '#F2EBFA',
-  navBg: '#17181C', navTile: '#2A2C33', navText: '#A9AFBC', navActive: '#FFFFFF',
+  navBg: '#17181C', navTile: '#2A2C33', navPressed: '#3A3D46', navText: '#A9AFBC', navActive: '#FFFFFF',
 } as const;
 
 export const shadow = {
@@ -56,6 +56,7 @@ export const navType = {
 export const scrimOpacity = 0.48;
 
 export const heroGradient = {
-  colors: [color.brand800, color.brand700, color.brand500, color.brand300, color.bg],
-  locations: [0, 0.55, 0.75, 0.88, 1],
+  // Pure orange into white. The steps follow an ease curve, so no edge is visible.
+  colors: ['#FF7A00', '#FF7F0A', '#FF8F28', '#FFA751', '#FFC58A', '#FFE0C2', '#FFF4E9', '#FFFFFF'],
+  locations: [0, 0.16, 0.32, 0.47, 0.62, 0.77, 0.9, 1],
 } as const;

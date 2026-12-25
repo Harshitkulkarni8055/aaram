@@ -54,6 +54,12 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
           {since > 0 ? copy.patient.since(formatStampInline(since), count) : copy.patient.allNotes(count)}
         </AppText>
       </View>
+      {waiting?.fromId ? (
+        <View>
+          <AppText variant="bodyStrong">{copy.patient.from(firstName(nameOf(waiting.fromId)))}</AppText>
+          {waiting.message ? <AppText>{waiting.message}</AppText> : null}
+        </View>
+      ) : null}
       {count === 0 ? <AppText>{copy.patient.nothingNew}</AppText> : rows.slice(0, LIMIT).map(({ note, proposal }) => (
         <View key={proposal?.id ?? note.id}>
           <NoteText quoted text={proposal?.text ?? note.originalText} language={note.language} />

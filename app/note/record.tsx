@@ -9,7 +9,7 @@ import { AppText, AskSheet, Press, Screen, ScreenHeader } from '@/components/ui'
 import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
 import type { Language, Patient } from '@/data/types';
-import { formatTimer } from '@/lib/format';
+import { formatTimer, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients, useCurrentNurse } from '@/store/selectors';
@@ -81,7 +81,7 @@ function Recorder({ patient }: { patient: Patient }) {
   const settled = elapsed >= SETTLE;
   return (
     <Screen>
-      <ScreenHeader title={copy.note.voiceTitle} subtitle={`${patient.name} · ${patient.bedId}`} icon="close" onBack={leave} />
+      <ScreenHeader title={copy.note.voiceTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />
       <ScrollView contentContainerStyle={styles.body}>
         <LanguageChips value={language} onChange={setLanguage} disabled={settled} />
         <View style={styles.middle}>

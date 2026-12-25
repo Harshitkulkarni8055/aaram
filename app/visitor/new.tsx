@@ -2,44 +2,52 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { Camera, Check, Image as ImageIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText, AskSheet, ChoiceChips, NotFound, Press, PrimaryButton, Screen, ScreenHeader, SecondaryButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
-import type { Patient } from '@/data/types';
+import type { Patient, Visitor } from '@/data/types';
+import { VoiceRecorder, type Voice } from '@/components/visitor/VoiceRecorder';
+import { firstName, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useLeave } from '@/lib/useLeave';
+import { cleanPurpose as clean, isVaguePurpose } from '@/lib/visit';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { showToast } from '@/store/useToast';
 import { color, radius, space, tap, type } from '@/theme';
 
 const OTHER = 'Other';
+const SMALLEST = 300; // pixels; below this a face is blurred at full size
 const t = copy.visitor;
 
 export default function NewVisitorRoute() {
-  const { patientId } = useLocalSearchParams<{ patientId?: string }>();
+  const { patientId, visitorId } = useLocalSearchParams<{ patientId?: string; visitorId?: string }>();
   const nurse = useCurrentNurse();
   const patient = useAppStore((s) => s.patients.find((p) => p.id === patientId));
-  if (!patient) return <NotFound />;
+  const visitor = useAppStore((s) => s.visitors.find((v) => v.id === visitorId && v.patientId === patientId));
+  if (!patient || (visitorId && !visitor)) return <NotFound />;
   if (!patient.isDementia || !nurse.assignedPatientIds.includes(patient.id)) {
     return <Redirect href={`/patient/${patient.id}`} />;
   }
-  return <VisitorForm patient={patient} />;
+  return <VisitorForm patient={patient} visitor={visitor} />;
 }
 
-function VisitorForm({ patient }: { patient: Patient }) {
+function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor }) {
   const router = useRouter();
   const patientHref = `/patient/${patient.id}?tab=people` as const;
   const leave = useLeave(patientHref);
   const insets = useSafeAreaInsets();
-  const [name, setName] = useState('');
-  const [choice, setChoice] = useState<string | null>(null);
-  const [other, setOther] = useState('');
-  const [purpose, setPurpose] = useState('');
-  const [consent, setConsent] = useState(false);
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [name, setName] = useState(visitor?.name ?? '');
+  const listed = !visitor || t.relationships.includes(visitor.relationship);
+  const [choice, setChoice] = useState<string | null>(listed ? visitor?.relationship ?? null : OTHER);
+  const [other, setOther] = useState(listed ? '' : visitor?.relationship ?? '');
+  const [purpose, setPurpose] = useState(visitor?.visitPurpose ?? '');
+  const [consent, setConsent] = useState(!!visitor);
+  const [photoUri, setPhotoUri] = useState<string | null>(visitor?.photoUri ?? null);
+  const [voice, setVoice] = useState<Voice | null>(visitor?.voiceUri ? { uri: visitor.voiceUri, ms: visitor.voiceMs } : null);
+  const [recording, setRecording] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [touched, setTouched] = useState({ name: false, other: false, purpose: false });
   const [finished, setFinished] = useState(false);
@@ -47,14 +55,21 @@ function VisitorForm({ patient }: { patient: Patient }) {
 
   const cleanName = name.trim();
   const relationship = (choice === OTHER ? other : choice ?? '').trim();
-  const cleanPurpose = purpose.trim().replace(/\.+$/, '').trim();
-  const complete = !!cleanName && !!relationship && !!cleanPurpose && consent;
-  const dirty = !!(name || choice || purpose || consent);
+  const cleanPurpose = clean(purpose);
+  const vague = !!cleanPurpose && isVaguePurpose(cleanPurpose);
+  const worded = !!cleanName && !!relationship && !!cleanPurpose && !vague;
+  const complete = worded && consent && !!photoUri && !recording;
+  const now = JSON.stringify([name, choice, other, purpose, consent, photoUri, voice?.uri]);
+  const [initial] = useState(now);
+  const dirty = now !== initial || recording;
   const disablePrevention = usePreventRemove(dirty && !finished, ({ repeat }) => setAsk({ repeat }));
 
   const toggleConsent = () => {
     haptics.select();
-    if (consent) setPhotoUri(null);
+    if (consent) {
+      setPhotoUri(null);
+      setVoice(null);
+    }
     setConsent(!consent);
   };
 
@@ -68,11 +83,14 @@ function VisitorForm({ patient }: { patient: Patient }) {
           return;
         }
       }
-      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6 };
+      const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [1, 1] };
       const result = from === 'camera'
         ? await ImagePicker.launchCameraAsync(options)
         : await ImagePicker.launchImageLibraryAsync(options);
-      if (!result.canceled) setPhotoUri(result.assets[0].uri);
+      if (result.canceled) return;
+      const { uri, width, height } = result.assets[0];
+      if (Math.min(width, height) < SMALLEST) setPhotoError(t.photoSmall);
+      else setPhotoUri(uri);
     } catch {
       setPhotoError(t.photoFailed);
     }
@@ -80,9 +98,12 @@ function VisitorForm({ patient }: { patient: Patient }) {
 
   const save = () => {
     if (!complete || finished) return;
-    useAppStore.getState().addVisitor({
+    const input = {
       patientId: patient.id, name: cleanName, relationship, visitPurpose: cleanPurpose, consentGiven: consent, photoUri,
-    });
+      voiceUri: voice?.uri ?? null, voiceMs: voice?.ms ?? 0,
+    };
+    if (visitor) useAppStore.getState().updateVisitor(visitor.id, input);
+    else useAppStore.getState().addVisitor(input);
     haptics.success();
     setFinished(true);
     disablePrevention();
@@ -94,7 +115,7 @@ function VisitorForm({ patient }: { patient: Patient }) {
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={t.title} subtitle={`${patient.name} · ${patient.bedId}`} icon="close" onBack={leave} />
+        <ScreenHeader title={visitor ? t.editTitle : t.title} subtitle={withRoom(patient)} icon="close" onBack={leave} />
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Field
             label={t.name}
@@ -130,8 +151,19 @@ function VisitorForm({ patient }: { patient: Patient }) {
             maxLength={80}
             autoCapitalize="none"
             onBlur={() => setTouched((s) => ({ ...s, purpose: true }))}
-            error={touched.purpose && !cleanPurpose ? t.purposeError : undefined}
-          />
+            error={touched.purpose && !cleanPurpose ? t.purposeError : touched.purpose && vague ? t.purposeVague : undefined}
+          >
+            <View style={styles.wrap} accessibilityRole="radiogroup" accessibilityLabel={t.purpose}>
+              <ChoiceChips options={t.purposes.map((p) => ({ value: p, label: p }))} value={cleanPurpose} onChange={setPurpose} />
+            </View>
+          </Field>
+          {worded ? (
+            <View style={styles.preview} accessibilityLiveRegion="polite">
+              <AppText variant="bodyStrong">{t.preview(firstName(patient.name))}</AppText>
+              <AppText variant="heading">{copy.people.promptText(cleanName, relationship, cleanPurpose)}</AppText>
+              <AppText tone="muted">{t.previewHelp}</AppText>
+            </View>
+          ) : null}
           <View style={styles.gap}>
             <Press
               onPress={toggleConsent}
@@ -149,6 +181,7 @@ function VisitorForm({ patient }: { patient: Patient }) {
           </View>
           <View style={styles.gap}>
             <AppText variant="bodyStrong">{t.photo}</AppText>
+            <AppText tone="muted">{t.photoHelp}</AppText>
             {photoUri ? (
               <>
                 <Image
@@ -172,6 +205,11 @@ function VisitorForm({ patient }: { patient: Patient }) {
             {photoError ? <AppText tone="critical" accessibilityLiveRegion="polite">{photoError}</AppText> : null}
             <AppText tone="muted">{copy.photoNotice}</AppText>
           </View>
+          <View style={styles.gap}>
+            <AppText variant="bodyStrong">{t.voice}</AppText>
+            <AppText tone="muted">{t.voiceHelp}</AppText>
+            <VoiceRecorder value={voice} name={cleanName} disabled={!consent} onChange={setVoice} onRecording={setRecording} />
+          </View>
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
           <PrimaryButton label={t.save} disabled={!complete} onPress={save} />
@@ -190,9 +228,9 @@ function VisitorForm({ patient }: { patient: Patient }) {
   );
 }
 
-type FieldProps = TextInputProps & { label: string; prefix?: string; help?: string; error?: string };
+type FieldProps = TextInputProps & { label: string; prefix?: string; help?: string; error?: string; children?: ReactNode };
 
-function Field({ label, prefix, help, error, ...input }: FieldProps) {
+function Field({ label, prefix, help, error, children, ...input }: FieldProps) {
   return (
     <View style={styles.gap}>
       <AppText variant="bodyStrong">{label}</AppText>
@@ -206,6 +244,7 @@ function Field({ label, prefix, help, error, ...input }: FieldProps) {
       />
       {error ? <AppText tone="critical" accessibilityLiveRegion="polite">{error}</AppText> : null}
       {help ? <AppText tone="muted">{help}</AppText> : null}
+      {children}
     </View>
   );
 }
@@ -226,6 +265,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   boxOn: { backgroundColor: color.slate600 },
-  photo: { width: 96, height: 96, borderRadius: radius.md },
+  photo: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg },
+  preview: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: color.brand50 },
   footer: { paddingHorizontal: space.lg, paddingTop: space.sm },
 });
