@@ -54,7 +54,7 @@ export default function CentralLog() {
       header={(
         <BrandHeader big
           title={copy.log.title}
-          end={<TextButton label={copy.handover.title} tone="onDark" onPress={() => router.push('/handover')} />}
+          end={<TextButton label={copy.handover.title} tone="onBrand" onPress={() => router.push('/handover')} />}
         >
           <View style={styles.search}>
             <Search size={24} strokeWidth={2} color={color.muted} />

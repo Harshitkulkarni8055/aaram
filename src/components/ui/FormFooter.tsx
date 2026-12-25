@@ -27,5 +27,5 @@ export function FormFooter({ children, hideWhileTyping = false }: { children: Re
 }
 
 const styles = StyleSheet.create({
-  footer: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.sm, borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.bg },
+  footer: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.sm, borderTopWidth: 1, borderTopColor: color.border, backgroundColor: color.surface },
 });

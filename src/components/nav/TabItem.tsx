@@ -1,6 +1,6 @@
 import type { LucideIcon } from '@/components/icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Extrapolation, FadeIn, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeIn, FadeOut, interpolate, type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import { color, motion, navType, radius } from '@/theme';
 
 type Props = {
@@ -26,7 +26,7 @@ export function TabItem({ label, a11yLabel, icon: Icon, active, badge = 0, onPre
       {({ pressed }) => (
         <>
           {active ? (
-            <Animated.View entering={FadeIn.duration(motion.fade.duration)} style={styles.capsule} />
+            <Animated.View entering={FadeIn.duration(motion.fade.duration)} exiting={FadeOut.duration(motion.fade.duration)} style={styles.capsule} />
           ) : pressed ? <View style={[styles.capsule, styles.pressed]} /> : null}
           <Animated.View style={lift}>
             <Icon size={24} strokeWidth={2} color={tint} />

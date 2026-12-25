@@ -32,7 +32,7 @@ export function ProgressAvatar({ done, todo, size, ...rest }: Props & { done: nu
   const length = 2 * Math.PI * r;
   const share = done + todo === 0 ? 1 : done / (done + todo);
   return (
-    <View style={[styles.box, { width: outer, height: outer }]}>
+    <View style={[styles.box, styles.disc, { width: outer, height: outer }]}>
       <Svg width={outer} height={outer} style={styles.ring}>
         <Circle cx={outer / 2} cy={outer / 2} r={r} stroke={todo > 0 ? color.accent : color.border} strokeWidth={RING} fill="none" />
         <Circle
@@ -48,5 +48,6 @@ export function ProgressAvatar({ done, todo, size, ...rest }: Props & { done: nu
 const styles = StyleSheet.create({
   photo: { borderWidth: 1, borderColor: color.imageEdge },
   box: { alignItems: 'center', justifyContent: 'center' },
+  disc: { borderRadius: radius.pill, backgroundColor: color.surface },
   ring: { position: 'absolute', transform: [{ rotate: '-90deg' }] },
 });

@@ -1,32 +1,35 @@
-// 60-30-10. 60: cream page and white cards. 30: deep green. 10: amber, only for what needs the nurse and the + button.
-// Red sits outside the split: it is for allergies, errors and other danger.
+// Light orange page, strong orange headers and highlights, white cards, black text, buttons and bar.
+// Text on orange is always `onBrand` (black), never white.
+// Red sits outside the palette: it is for allergies, errors and other danger, and never on orange.
 export const color = {
-  bg: '#F6F4EE', surface: '#FFFFFF', wash: '#EDEAE1', border: '#E3DFD4', field: '#7F877F',
-  ink: '#1C2622', muted: '#56625C', onDark: '#FFFFFF',
-  primary: '#1F4D3F', primaryPressed: '#163A2F', soft: '#E6EDE8', watermark: '#D3E0D8',
-  accent: '#F2B84B', accentPressed: '#E0A233', highlight: '#F9E3B4',
+  bg: '#FFE3C8', brand: '#FF7A00', brandSoft: '#FF9A40',
+  surface: '#FFFFFF', wash: '#F4F1EE', border: '#F0D8C2', field: '#857F79',
+  ink: '#171412', muted: '#5A4F46', onDark: '#FFFFFF', onBrand: '#171412',
+  primary: '#171412', primaryPressed: '#3A342F', soft: '#FFF1E6', watermark: '#FFDFC4',
+  accent: '#FF7A00', accentPressed: '#E56A00', highlight: '#FFBE85',
   imageEdge: 'rgba(0,0,0,0.1)',
-  confirmed: '#1F6B4F', confirmedBg: '#E6EDE8',
-  pending: '#7A5200', pendingBg: '#FBF0D6',
+  confirmed: '#171412', confirmedBg: '#F4F1EE',
+  pending: '#7A2F00', pendingBg: '#FFD0A3',
   critical: '#B42318', criticalBg: '#FDECEA',
-  info: '#1F4D3F', infoBg: '#E6EDE8',
-  ring: 'rgba(255,255,255,0.07)', halo: 'rgba(255,255,255,0.025)', moonShade: '#1C473A', // header decoration only
-  navBg: '#14332A', navTile: '#24493D', navPressed: '#31594B', navText: '#A9C2B8', navActive: '#FFFFFF',
+  info: '#171412', infoBg: '#FFF1E6',
+  ring: 'rgba(255,255,255,0.2)', halo: 'rgba(255,255,255,0.06)', moonShade: '#FF8614', // header decoration only
+  navBg: '#171412', navTile: '#302B27', navPressed: '#453E38', navText: '#BDB5AD', navActive: '#FFFFFF',
 } as const;
 
-// Muted tints for people without a photo. Text on each is at least 7:1.
+// Tints for people without a photo. Text on each is at least 7:1.
 export const avatarTints = [
-  { bg: '#D3E4DA', fg: '#1F4D3F' }, { bg: '#F6DFB1', fg: '#573C00' }, { bg: '#EBD3C6', fg: '#64331C' }, { bg: '#DDE0BE', fg: '#3F4413' },
+  { bg: '#FFD0A3', fg: '#5A2600' }, { bg: '#E9E4DF', fg: '#2B2622' }, { bg: '#2F2925', fg: '#FFC79A' }, { bg: '#7A2F00', fg: '#FFE3C8' },
 ] as const;
 
 export const shadow = {
-  card: '0 1px 2px rgba(20,51,42,0.06), 0 8px 24px rgba(20,51,42,0.08)',
-  ticket: '0 2px 4px rgba(20,51,42,0.10), 0 16px 32px rgba(20,51,42,0.18)',
-  nav: '0 8px 24px rgba(31,36,48,0.24)',
+  card: '0 1px 2px rgba(90,35,0,0.06), 0 8px 24px rgba(90,35,0,0.08)',
+  ticket: '0 2px 4px rgba(90,35,0,0.08), 0 16px 32px rgba(90,35,0,0.16)',
+  header: '0 4px 20px rgba(90,35,0,0.12)',
+  nav: '0 8px 24px rgba(23,20,18,0.32)',
 } as const; // use with the boxShadow style
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 } as const;
-export const radius = { sm: 12, md: 16, lg: 24, curve: 32, pill: 999 } as const;
+export const radius = { sm: 12, md: 16, lg: 24, curve: 20, pill: 999 } as const;
 export const tap = { min: 48, primary: 56 } as const;
 
 export const type = {

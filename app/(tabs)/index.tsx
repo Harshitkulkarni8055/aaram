@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Cloud, NotebookPen } from '@/components/icons';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { Easing, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { NoteRow, proposalLabel } from '@/components/patient/NoteCard';
 import { ConfirmSheet, type ProposalRef } from '@/components/patient/NoteSheets';
@@ -17,11 +17,15 @@ import { firstName, formatStampInline, withRoom } from '@/lib/format';
 import { useAssignedPatients, useAttention, useCurrentNurse, useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useOnTabReselect } from '@/store/useTabReselect';
-import { color, headerMaxScale, radius, space } from '@/theme';
+import { color, headerMaxScale, motion, radius, shadow, space } from '@/theme';
 
 const ROWS = 3;
-const OVERLAP = 96; // how far the ticket sits on the green; always less than its head, so the tear is on cream
+const OVERLAP = 96; // how far the ticket sits on the header; always less than its head, so the tear is on the page
 const FIT = 2; // up to two patients fill the row; more than that scroll
+
+const ease = Easing.out(Easing.cubic);
+const arrive = (step: number) => FadeInDown.duration(motion.enter.duration).delay(step * motion.enter.stagger).easing(ease);
+const settle = LinearTransition.duration(motion.enter.duration).easing(ease); // the rest slides up when an item is done
 
 export default function Home() {
   const router = useRouter();
@@ -71,24 +75,24 @@ export default function Home() {
           <HeaderArt sky={hour >= 6 && hour < 18 ? 'sun' : 'moon'} />
           <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile} style={styles.me}>
             <Avatar name={nurse.name} size={48} />
-            <AppText tone="navText" maxFontSizeMultiplier={headerMaxScale}>{copy.home.greeting(hour, firstName(nurse.name))}</AppText>
+            <AppText tone="onBrand" maxFontSizeMultiplier={headerMaxScale}>{copy.home.greeting(hour, firstName(nurse.name))}</AppText>
           </Press>
           {first ? (
             <View accessible accessibilityRole="header" accessibilityLabel={`${needing} ${copy.home.needYou(needing)}`}>
-              <AppText variant="hero" tone="bg" maxFontSizeMultiplier={1}>{needing}</AppText>
-              <AppText variant="lead" tone="bg" maxFontSizeMultiplier={headerMaxScale}>{copy.home.needYou(needing)}</AppText>
+              <AppText variant="hero" tone="onBrand" maxFontSizeMultiplier={1}>{needing}</AppText>
+              <AppText variant="lead" tone="onBrand" maxFontSizeMultiplier={headerMaxScale}>{copy.home.needYou(needing)}</AppText>
             </View>
           ) : (
             <View style={styles.caughtUp}>
-              <AppText variant="display" tone="bg" accessibilityRole="header" maxFontSizeMultiplier={headerMaxScale}>{copy.home.caughtUp}</AppText>
-              <AppText tone="navText">{copy.home.caughtUpBody}</AppText>
+              <AppText variant="display" tone="onBrand" accessibilityRole="header" maxFontSizeMultiplier={headerMaxScale}>{copy.home.caughtUp}</AppText>
+              <AppText tone="onBrand">{copy.home.caughtUpBody}</AppText>
             </View>
           )}
         </View>
         <View style={styles.body}>
           {first ? (
             <View style={styles.gap}>
-              <Animated.View key={first.id} entering={FadeInDown.springify().damping(18)} style={styles.first}>
+              <Animated.View key={first.id} entering={arrive(0)} style={styles.first}>
                 <FirstTicket item={first} from={fromFirst} to={nurse.name} onPress={() => open(first)} />
               </Animated.View>
               {rest.map((item) => (
@@ -100,7 +104,7 @@ export default function Home() {
             </View>
           ) : null}
 
-          <Animated.View entering={FadeInDown.delay(80).springify().damping(18)}>
+          <Animated.View entering={arrive(1)} layout={settle}>
             <View style={styles.titleRow}>
               <SectionTitle>{copy.home.myPatients}</SectionTitle>
               <TextButton label={copy.home.seeAll} onPress={() => router.navigate('/patients')} />
@@ -120,7 +124,7 @@ export default function Home() {
             )}
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(160).springify().damping(18)} style={styles.recent}>
+          <Animated.View entering={arrive(2)} layout={settle} style={styles.recent}>
             <SectionTitle>{copy.home.recent}</SectionTitle>
             {recent.length === 0 ? <EmptyState icon={NotebookPen} title={copy.home.noNotes} /> : recent.map((n, i) => {
               const patient = patients.find((p) => p.id === n.patientId);
@@ -154,7 +158,7 @@ function describe(item: AttentionItem, asker: string) {
   return { title: category ? `${title} · ${category}` : title, label };
 }
 
-// The one thing to do next. The only large amber area in the app.
+// The one thing to do next. A white ticket over the curve.
 function FirstTicket({ item, from, to, onPress }: ItemProps & { from: string; to: string }) {
   const { title, label } = describe(item, firstName(from));
   const action = item.kind === 'handover' ? copy.home.reviewHandover : item.kind === 'request' ? copy.handover.title : copy.patient.review;
@@ -187,11 +191,11 @@ function AttentionRow({ item, asker, onPress }: ItemProps & { asker: string }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   hero: {
-    paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, backgroundColor: color.primary,
+    paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl, gap: space.sm, backgroundColor: color.brand, boxShadow: shadow.header,
     borderBottomLeftRadius: radius.curve, borderBottomRightRadius: radius.curve,
   },
   heroWithTicket: { paddingBottom: OVERLAP + space.xl },
-  pull: { position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: color.primary }, // stays green when pulled down
+  pull: { position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: color.brand }, // stays orange when pulled down
   me: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md },
   caughtUp: { gap: space.xs, paddingTop: space.xxl },
   first: { marginTop: -OVERLAP - space.xxxl },

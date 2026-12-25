@@ -4,7 +4,7 @@ import { ArrowLeftRight, Check, CloudOff, History, type LucideIcon, RotateCcw, U
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
-import { AppText, AskSheet, Avatar, BottomSheet, BrandHeader, Chevron, Press, PrimaryButton, Screen, SectionTitle, underHeader } from '@/components/ui';
+import { AppText, AskSheet, Avatar, BottomSheet, BrandHeader, cardStyle, Chevron, Press, PrimaryButton, Screen, SectionTitle, underHeader } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import type { Nurse } from '@/data/types';
 import { firstName } from '@/lib/format';
@@ -57,7 +57,7 @@ export default function More() {
 
         <View style={styles.section}>
           <SectionTitle>{copy.more.sync}</SectionTitle>
-          <View style={styles.sync}>
+          <View style={[cardStyle(), styles.sync]}>
             <View style={styles.row}>
               <CloudOff size={24} strokeWidth={2} color={color.primary} />
               <View style={styles.flex}>
@@ -82,7 +82,7 @@ export default function More() {
 
         <View style={styles.section}>
           <SectionTitle>{copy.more.tools}</SectionTitle>
-          <View>
+          <View style={cardStyle()}>
             <Row icon={UsersRound} label={copy.more.switchNurse} onPress={() => setPicking(true)} end={<Chevron />} />
             <View style={styles.line} />
             <Row icon={History} label={copy.more.audit} onPress={() => router.push('/audit')} end={<Chevron />} />

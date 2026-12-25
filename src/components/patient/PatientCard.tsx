@@ -60,7 +60,7 @@ export function PatientCard({ patient, done, todo, facts, latest, author, onPres
 type BlockProps = { category: 'avoid' | 'preference' | 'care_need'; facts: Fact[]; onOpen?: (fact: Fact) => void };
 const blockTitle = { avoid: categoryName.avoid, preference: copy.patients.likes, care_need: copy.patient.careNeeds };
 
-// What to avoid is on solid green, so it is read first. The title is a label, never part of the note.
+// What to avoid is on solid black, so it is read first. The title is a label, never part of the note.
 export function FactBlock({ category, facts, onOpen }: BlockProps) {
   const { icon: Icon } = categoryLook[category];
   const solid = category === 'avoid';
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   names: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
   open: { minHeight: tap.min, justifyContent: 'center' },
   card: { gap: space.md },
-  block: { gap: space.sm, padding: space.lg, borderRadius: radius.md, backgroundColor: color.soft, overflow: 'hidden' },
+  block: { gap: space.sm, padding: space.lg, borderRadius: radius.md, backgroundColor: color.surface, overflow: 'hidden' },
   watermark: { position: 'absolute', right: -16, top: -12, opacity: 0.6 },
   tight: { gap: 0, paddingBottom: space.sm }, // the rows are 48 high already
   solid: { backgroundColor: color.primary },
