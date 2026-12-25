@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Plus, UsersRound } from 'lucide-react-native';
+import { Plus, UsersRound } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { AppText, Avatar, Card, EmptyState, PrimaryButton, SecondaryButton, SectionTitle, TextButton } from '@/components/ui';
@@ -7,7 +7,7 @@ import { copy } from '@/constants/copy';
 import type { Patient, Visitor } from '@/data/types';
 import { firstName, formatDate } from '@/lib/format';
 import { useAppStore } from '@/store/useAppStore';
-import { color, radius, space, type } from '@/theme';
+import { color, radius, space, tap, type } from '@/theme';
 import { NursePrompt } from './NursePrompt';
 import { VoicePlayer } from './VoicePlayer';
 
@@ -46,7 +46,7 @@ export function PeopleTab({ patient }: { patient: Patient }) {
           <View style={styles.row}>
             <Avatar
               name={v.name}
-              size={120}
+              size={96}
               photoUri={v.photoUri}
               a11yLabel={v.photoUri ? copy.people.photo(v.name, v.relationship) : copy.people.noPhoto(v.name)}
             />
@@ -58,16 +58,20 @@ export function PeopleTab({ patient }: { patient: Patient }) {
             </View>
           </View>
           {v.voiceUri ? <VoicePlayer uri={v.voiceUri} ms={v.voiceMs} name={v.name} /> : null}
-          <PrimaryButton
-            label={copy.people.prompt(firstName(patient.name))}
-            a11yLabel={`${copy.people.prompt(firstName(patient.name))}, ${v.name}`}
-            onPress={() => setPrompt(v)}
-          />
-          <TextButton
-            label={v.photoUri ? copy.people.edit : copy.people.addPhoto}
-            a11yLabel={`${v.photoUri ? copy.people.edit : copy.people.addPhoto}, ${v.name}`}
-            onPress={() => edit(v)}
-          />
+          <View style={styles.actions}>
+            <PrimaryButton
+              height={tap.min}
+              style={styles.main}
+              label={copy.people.prompt(firstName(patient.name))}
+              a11yLabel={`${copy.people.prompt(firstName(patient.name))}, ${v.name}`}
+              onPress={() => setPrompt(v)}
+            />
+            <TextButton
+              label={v.photoUri ? copy.people.edit : copy.people.addPhoto}
+              a11yLabel={`${v.photoUri ? copy.people.edit : copy.people.addPhoto}, ${v.name}`}
+              onPress={() => edit(v)}
+            />
+          </View>
         </Card>
       ))}
       <SecondaryButton label={copy.people.add} icon={Plus} onPress={() => router.push(`/visitor/new?patientId=${patient.id}`)} />
@@ -79,11 +83,13 @@ export function PeopleTab({ patient }: { patient: Patient }) {
 
 const styles = StyleSheet.create({
   list: { gap: space.md },
-  card: { gap: space.md },
+  card: { gap: space.lg },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
+  main: { flexGrow: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   details: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   search: {
     ...type.body, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.sm, borderWidth: 1,
-    borderColor: color.border, backgroundColor: color.surface, color: color.ink,
+    borderColor: color.field, backgroundColor: color.surface, color: color.ink,
   },
 });

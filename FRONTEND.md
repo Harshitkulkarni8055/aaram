@@ -209,12 +209,25 @@ The template is light mode only. The bar stays dark on every screen.
 
 These replace any older text in this file that disagrees.
 
-- **Hero:** pure orange `#FF7A00` eases into white and ends halfway down the Needs attention card. Text on it is `ink`, never white. There is no brown or dark orange in it.
+- **Curved header:** every screen except Home passes a `BrandHeader`, or a `ScreenHeader` (back or close, title, patient), to `Screen header`. It is pinned, flat `primary` green, with bottom corners of `radius.curve` (32), `onDark` titles and `navText` secondary text. Content starts at `underHeader` and scrolls behind the curve. It replaces the orange hero in 3.2 and 8.1. The safety banner is its first line. Its other text stops growing at 1.3 times, because a pinned header must not fill the screen.
+- **Header contents:** plain, with no chips or pills. More has the nurse's name. Central Log has Hand over and the search field; its filters scroll with the list. The patient page has back, the name, age, photo and the tabs, with an amber line under the open tab.
+- **Home:** `Screen hero` pins only the safety banner; the green top scrolls. It has the nurse, one very large number (`hero`, 120) and "patients need you" (`lead`). With nothing waiting it says "All caught up". Then the ticket, other waiting items as white rows, My patients (pale amber when something is waiting) and recent notes. This replaces 8.1.
+- **Header art:** `HeaderArt` draws a green gradient and the rings of the logo behind every curved header. Home adds a sun from 6 am to 6 pm and a moon at night. It is decoration only, hidden from screen readers.
+- **People:** `Avatar` gives each person one of four muted tints (`avatarTints`), always the same one. `ProgressAvatar` adds a ring: green for confirmed facts, amber for what is still to do. The `n to do` words always stay next to it.
+- **Ticket:** a handover is a ticket passed from one nurse to the next. The head says what it is, the dashed tear and two notches divide it, and the stub holds the action. Home has one amber ticket for the first waiting item, overlapping the green curve. The patient Timeline has the same ticket for "What changed since last shift": amber until acknowledged, then pale green. Hand over shows the ticket about to be passed, with the loss of access on its stub, and scrolls to it.
+- **Forms:** use `Screen form`, which keeps content above the keyboard. Do not add another `KeyboardAvoidingView` inside a screen: it would measure from the wrong place and the keyboard would cover the button.
+- **Patient facts:** `FactBlock` on My Patients and Overview. Avoid is a solid green block; Likes and Care needs are pale green. A block is left out when it has no facts. On Overview each fact opens its source. My Patients has no card around a patient. The room row is only on Overview; a saved room also shows in the header.
+- **Notes as a timeline:** Home, Central Log, Profile and the patient Timeline show notes on a `Rail` (a face, a lock or a dot, then a line) with no cards. An amber dot means something waits for a nurse; the words are still on the entry or on the patient page. "On this device" shows only for notes that are not synced yet.
+- **Type and cards:** titles use Barlow ExtraBold: `display` 34, `title` 26, `section` 22. White cards have a soft green-tinted shadow (`shadow.card`) and tickets a deeper one (`shadow.ticket`). Only an allergy card (red) has one. Input outlines use `field`.
 - **My patients on Home:** one or two patients fill the row. Three or more scroll, with part of the next card showing.
 - **Bar:** 64 high, icons only. The + grows it upward: patients, then Record voice, Type note and Hand over, then the same tabs with their names. Tiles are never disabled; with no patient chosen, the next screen asks who it is for.
 - **Rooms:** `patient.room` is empty until a nurse writes it on the patient page. No codes are invented. Patients the nurse cannot open show their room, or initials such as "Patient KI".
 - **Handing over:** `/handover` moves patients to another nurse with an optional message. The old nurse loses access at once and can undo until it is acknowledged. A patient whose last handover is unread cannot be handed over again. From the Central Log a nurse can ask for a handover, and the assigned nurse sees it on Home.
 - **Visitors:** a face photo of at least 300 px is required. The purpose is checked for empty answers such as "idk", and the form previews the exact sentence the patient will hear. A voice message of up to 30 seconds is optional, recorded with `expo-audio` after consent. Visitors can be edited.
+- **Colour, 60-30-10:** this replaces the orange palette in 3.1. 60 is the cream page `bg` and white cards. 30 is deep green `primary`: header, buttons, links, selected states and the bar. 10 is amber `accent`: the + button, counts, badges and anything waiting for a nurse (`pending`). Do not use amber for decoration or for a selected state on white. Red is outside the split: allergies, unacknowledged handovers, errors, resetting data and the recording dot. Categories are green on `soft`; avoid is white on solid green so it stands out. The icon and word always come with the colour.
+- **Measured contrast:** `ink` on `bg` 14.15, `muted` on `bg` 5.79, `onDark` on `primary` 9.58, `primary` on `soft` 8.05, `ink` on `accent` 8.69, `navText` on `navBg` 7.22, pending 6.11, critical 5.75, `field` on white 3.70. White on `accent` is too low, so never use it.
+- **Icons:** import from `@/components/icons`, never from `lucide-react-native`, which loads over 2,000 files at startup.
+- **Save visitor** sits in the shared `FormFooter` and is hidden while the keyboard is open, so it never covers a field. The form is grouped into three cards.
 - **Audit entries** store the patient, not a bed code, and mask the name for nurses without access.
 
 ## 4. Safety rules the interface must keep
@@ -627,7 +640,7 @@ npx eas-cli@latest build --platform android --profile preview
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FF6B1A", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      ["expo-splash-screen", { "backgroundColor": "#1F4D3F", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
       ["expo-image-picker", {
         "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
         "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",
@@ -1423,11 +1436,10 @@ export function sinceForPatient(handovers: Handover[], patientId: string): numbe
 }
 
 // facts.ts
-export const needsConfirmation = (p: Proposal) =>
-  p.status === 'pending' && (p.category !== 'other' || p.needsManualCategory);
+export const needsConfirmation = (p: Proposal) => p.status === 'pending';
 ```
 
-"Needs attention" on Home and the badge on a patient card both use the same two tests: any `needsConfirmation` proposal, or any handover with `acknowledgedAt === null`.
+Every undecided item counts, "Other" included, so a patient is never "Up to date" while a note still waits. "Needs attention" on Home and the badge on a patient card both use the same two tests: any `needsConfirmation` proposal, or any handover with `acknowledgedAt === null`.
 
 ### 11.4 Parser (`src/lib/parseNote.ts`)
 

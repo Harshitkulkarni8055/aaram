@@ -1,87 +1,99 @@
-import { type StyleProp, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
-import { AppText, Avatar, cardStyle, categoryLook, Chevron, Divider, NoteText, Press, TodoPill } from '@/components/ui';
-import { copy } from '@/constants/copy';
+import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
+import { AppText, ProgressAvatar, cardStyle, categoryLook, NoteText, Press, TodoPill } from '@/components/ui';
+import { categoryName, copy } from '@/constants/copy';
 import type { Note, Patient } from '@/data/types';
 import type { Fact } from '@/lib/facts';
 import { firstName, formatStampInline, withRoom } from '@/lib/format';
-import { color, noteType, space } from '@/theme';
+import { color, radius, space, tap } from '@/theme';
 
-type CompactProps = { patient: Patient; todo: number; onPress: () => void };
+type CompactProps = { patient: Patient; done: number; todo: number; onPress: () => void };
 type TileProps = CompactProps & { style?: StyleProp<ViewStyle> };
 
-export function CompactPatientCard({ patient, todo, onPress, style }: TileProps) {
+export function CompactPatientCard({ patient, done, todo, onPress, style }: TileProps) {
   return (
     <Press
       onPress={onPress}
       accessibilityLabel={copy.home.patientLabel(withRoom(patient), todo)}
-      style={[cardStyle(), styles.compact, style]}
+      style={[cardStyle(), styles.compact, todo > 0 && styles.waiting, style]}
     >
-      <Avatar name={patient.name} size={48} photoUri={patient.photoUri} />
+      <ProgressAvatar done={done} todo={todo} name={patient.name} size={60} photoUri={patient.photoUri} />
       <View style={styles.grow}>
-        <AppText variant="bodyStrong">{firstName(patient.name)}</AppText>
-        {patient.room ? <AppText tone="muted">{patient.room}</AppText> : null}
+        <AppText variant="section">{firstName(patient.name)}</AppText>
+        <AppText tone="muted">{patient.room ?? copy.patient.age(patient.age)}</AppText>
       </View>
-      <TodoPill count={todo} />
+      <View style={todo > 0 ? styles.pill : null}><TodoPill count={todo} /></View>
     </Press>
   );
 }
 
 type Props = CompactProps & { facts: Fact[]; latest?: Note; author: string };
 
-export function PatientCard({ patient, todo, facts, latest, author, onPress }: Props) {
+export function PatientCard({ patient, done, todo, facts, latest, author, onPress }: Props) {
   const updated = latest ? copy.patients.updated(formatStampInline(latest.timestamp), firstName(author)) : '';
+  const avoid = facts.filter((f) => f.proposal.category === 'avoid');
+  const likes = facts.filter((f) => f.proposal.category !== 'avoid');
   return (
     <Press
       onPress={onPress}
       accessibilityLabel={`${copy.home.patientLabel(withRoom(patient), todo)} ${updated}`}
       accessibilityHint={copy.patients.hint}
-      style={cardStyle()}
+      style={styles.card}
     >
       <View style={styles.top}>
-        <Avatar name={patient.name} size={56} photoUri={patient.photoUri} />
+        <ProgressAvatar done={done} todo={todo} name={patient.name} size={60} photoUri={patient.photoUri} />
         <View style={styles.names}>
-          <AppText variant="heading">{patient.name}</AppText>
+          <AppText variant="title">{patient.name}</AppText>
           <AppText tone="muted">
-            {[copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(', ')}
+            {[copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(' · ')}
           </AppText>
         </View>
-        <TodoPill count={todo} />
       </View>
-      <Divider />
-      {facts.length === 0 ? <AppText tone="muted">{copy.patients.noPreferences}</AppText> : (
-        <View style={styles.facts}>{facts.map((f) => <FactLine key={f.proposal.id} fact={f} />)}</View>
-      )}
-      <Divider />
-      <View style={styles.bottom}>
-        <AppText variant="caption" tone="muted" style={styles.flex}>{updated}</AppText>
-        <Chevron />
-      </View>
+      {todo > 0 ? <TodoPill count={todo} /> : null}
+      {facts.length === 0 ? <AppText tone="muted">{copy.patients.noPreferences}</AppText> : null}
+      {avoid.length > 0 ? <FactBlock category="avoid" facts={avoid} /> : null}
+      {likes.length > 0 ? <FactBlock category="preference" facts={likes} /> : null}
+      <AppText variant="caption" tone="muted">{updated}</AppText>
     </Press>
   );
 }
 
-// The icon is quiet and sits in a box as tall as the first line of text, so it stays centred on it in every script and text size.
-export function FactLine({ fact }: { fact: Fact }) {
-  const { icon: Icon } = categoryLook[fact.proposal.category];
-  const { fontScale } = useWindowDimensions();
-  const height = noteType[fact.note.language].regular.lineHeight * fontScale;
+type BlockProps = { category: 'avoid' | 'preference' | 'care_need'; facts: Fact[]; onOpen?: (fact: Fact) => void };
+const blockTitle = { avoid: categoryName.avoid, preference: copy.patients.likes, care_need: copy.patient.careNeeds };
+
+// What to avoid is on solid green, so it is read first. The title is a label, never part of the note.
+export function FactBlock({ category, facts, onOpen }: BlockProps) {
+  const { icon: Icon } = categoryLook[category];
+  const solid = category === 'avoid';
+  const ink = solid ? color.onDark : color.ink;
   return (
-    <View style={styles.fact}>
-      <View style={[styles.factIcon, { height }]}><Icon size={18} strokeWidth={2} color={color.muted} /></View>
-      <NoteText text={fact.proposal.text} language={fact.note.language} style={styles.flex} />
+    <View style={[styles.block, solid && styles.solid, !!onOpen && styles.tight]}>
+      <View style={styles.watermark}><Icon size={96} strokeWidth={1.5} color={solid ? color.navPressed : color.watermark} /></View>
+      <View style={styles.blockTitle} accessible={!!onOpen} accessibilityRole={onOpen ? 'header' : undefined}>
+        <Icon size={20} strokeWidth={2} color={ink} />
+        <AppText variant="heading" style={{ color: ink }}>{blockTitle[category]}</AppText>
+      </View>
+      {facts.map((f) => {
+        const note = <NoteText text={f.proposal.text} language={f.note.language} style={{ color: ink }} />;
+        return onOpen ? (
+          <Press key={f.proposal.id} onPress={() => onOpen(f)} accessibilityHint={copy.patient.viewSource} style={styles.open}>{note}</Press>
+        ) : <View key={f.proposal.id}>{note}</View>;
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   compact: { gap: space.md },
+  pill: { alignSelf: 'flex-start', borderRadius: radius.pill, borderWidth: 1, borderColor: color.accent },
+  waiting: { backgroundColor: color.pendingBg, borderColor: color.pendingBg },
   grow: { flexGrow: 1 },
-  flex: { flex: 1 },
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.lg },
   names: { flexGrow: 1, flexShrink: 1, flexBasis: 130 },
-  facts: { gap: space.sm },
-  fact: { flexDirection: 'row', gap: space.sm },
-  // Lowercase letters sit a little below the middle of the line, so the icon does too.
-  factIcon: { justifyContent: 'center', transform: [{ translateY: 1 }] },
-  bottom: { flexDirection: 'row', alignItems: 'center' },
+  open: { minHeight: tap.min, justifyContent: 'center' },
+  card: { gap: space.md },
+  block: { gap: space.sm, padding: space.lg, borderRadius: radius.md, backgroundColor: color.soft, overflow: 'hidden' },
+  watermark: { position: 'absolute', right: -16, top: -12, opacity: 0.6 },
+  tight: { gap: 0, paddingBottom: space.sm }, // the rows are 48 high already
+  solid: { backgroundColor: color.primary },
+  blockTitle: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 });

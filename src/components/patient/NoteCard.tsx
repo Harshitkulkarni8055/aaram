@@ -1,31 +1,33 @@
-import { Keyboard, Mic } from 'lucide-react-native';
+import { Keyboard, Mic } from '@/components/icons';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Card, cardStyle, kindOf, LanguageTag, NoteText, Press, StatusPill, SyncPill } from '@/components/ui';
+import { AppText, Avatar, kindOf, LanguageTag, NoteText, Press, Rail, StatusPill, SyncPill } from '@/components/ui';
 import { categoryName, copy, languageName } from '@/constants/copy';
 import type { Note, Patient, Proposal } from '@/data/types';
-import { mustShowInFull } from '@/lib/facts';
-import { firstName, formatStamp, withRoom } from '@/lib/format';
+import { mustShowInFull, needsConfirmation } from '@/lib/facts';
+import { firstName, formatStamp, formatTime, withRoom } from '@/lib/format';
 import { color, space, tap } from '@/theme';
 
-type CompactProps = { note: Note; patient: Patient; author: string; onPress: () => void };
+type RowProps = { note: Note; patient: Patient; author: string; last?: boolean; onPress: () => void };
 
-export function CompactNoteCard({ note, patient, author, onPress }: CompactProps) {
+export function NoteRow({ note, patient, author, last, onPress }: RowProps) {
   return (
-    <Press onPress={onPress} style={[cardStyle(), styles.gap]}>
-      <View style={styles.top}>
-        <AppText variant="bodyStrong" style={styles.name}>{withRoom(patient)}</AppText>
-        <AppText variant="caption" tone="muted">{formatStamp(note.timestamp)}</AppText>
-      </View>
-      <NoteText quoted text={note.originalText} language={note.language} numberOfLines={mustShowInFull(note) ? undefined : 2} />
-      <Byline note={note} author={author} />
-    </Press>
+    <Rail node={<Avatar name={patient.name} size={40} photoUri={patient.photoUri} />} last={last} waiting={note.proposals.some(needsConfirmation)}>
+      <Press onPress={onPress} style={styles.gap}>
+        <View style={styles.top}>
+          <AppText variant="heading" style={styles.name}>{withRoom(patient)}</AppText>
+          <AppText variant="caption" tone="muted">{formatStamp(note.timestamp)}</AppText>
+        </View>
+        <NoteText text={note.originalText} language={note.language} numberOfLines={mustShowInFull(note) ? undefined : 2} />
+        <Byline note={note} author={author} />
+      </Press>
+    </Rail>
   );
 }
 
-function Byline({ note, author, time }: { note: Note; author: string; time?: string }) {
+function Byline({ note, author }: { note: Note; author: string }) {
   return (
     <View style={styles.byline}>
-      <AppText variant="caption" tone="muted">{[author, time].filter(Boolean).join(' · ')} ·</AppText>
+      <AppText variant="caption" tone="muted">{author} ·</AppText>
       <LanguageTag label={languageName[note.language]} />
     </View>
   );
@@ -55,28 +57,35 @@ export function ProposalStatus({ proposal, onReview }: { proposal: Proposal; onR
   );
 }
 
-type FullProps = { note: Note; author: string; onReview: (proposalId: string) => void };
+type FullProps = { note: Note; author: string; last: boolean; onReview: (proposalId: string) => void };
 
-export function FullNoteCard({ note, author, onReview }: FullProps) {
+export function FullNoteRow({ note, author, last, onReview }: FullProps) {
   return (
-    <Card style={styles.gap}>
-      <Byline note={note} author={firstName(author)} time={formatStamp(note.timestamp)} />
-      <NoteText text={note.originalText} language={note.language} />
-      <View style={styles.meta}>
-        <SourceKind source={note.source} />
-        <SyncPill status={note.syncStatus} />
-      </View>
-      {note.proposals.length > 0 ? (
-        <View>
-          {note.proposals.map((p) => <ProposalStatus key={p.id} proposal={p} onReview={() => onReview(p.id)} />)}
+    <Rail node={<Avatar name={author} size={40} />} last={last} waiting={note.proposals.some((p) => p.status === 'pending')}>
+      <View style={styles.gap}>
+        <View style={styles.top}>
+          <AppText variant="heading" style={styles.name}>{firstName(author)}</AppText>
+          <AppText variant="caption" tone="muted">{formatTime(note.timestamp)}</AppText>
         </View>
-      ) : null}
-    </Card>
+        <NoteText text={note.originalText} language={note.language} />
+        <View style={styles.meta}>
+          <SourceKind source={note.source} />
+          <LanguageTag label={languageName[note.language]} />
+          {note.syncStatus === 'local' ? <SyncPill status="local" /> : null}
+        </View>
+        {note.proposals.length > 0 ? (
+          <View style={styles.statuses}>
+            {note.proposals.map((p) => <ProposalStatus key={p.id} proposal={p} onReview={() => onReview(p.id)} />)}
+          </View>
+        ) : null}
+      </View>
+    </Rail>
   );
 }
 
 const styles = StyleSheet.create({
-  gap: { gap: space.sm },
+  gap: { gap: space.xs },
+  statuses: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
   top: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: space.sm },
   name: { flexShrink: 1 },
   byline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.xs },

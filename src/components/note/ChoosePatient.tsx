@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
-import { UsersRound } from 'lucide-react-native';
+import { UsersRound } from '@/components/icons';
 import { ScrollView, StyleSheet } from 'react-native';
 import { PatientRow } from '@/components/patient/PatientPicker';
-import { EmptyState, Screen, ScreenHeader } from '@/components/ui';
+import { EmptyState, Screen, ScreenHeader, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients } from '@/store/selectors';
@@ -14,8 +14,7 @@ export function ChoosePatient() {
   const patients = useAssignedPatients();
   const leave = useLeave();
   return (
-    <Screen>
-      <ScreenHeader title={copy.note.whoFor} icon="close" onBack={leave} />
+    <Screen header={<ScreenHeader title={copy.note.whoFor} icon="close" onBack={leave} />}>
       <ScrollView contentContainerStyle={styles.list}>
         {patients.length === 0 ? <EmptyState icon={UsersRound} title={copy.patients.empty} body={copy.patients.emptyBody} /> : null}
         {patients.map((p) => <PatientRow key={p.id} patient={p} onPress={() => router.setParams({ patientId: p.id })} />)}
@@ -24,4 +23,4 @@ export function ChoosePatient() {
   );
 }
 
-const styles = StyleSheet.create({ list: { padding: space.lg, gap: space.md } });
+const styles = StyleSheet.create({ list: { padding: space.lg, paddingTop: underHeader, gap: space.md } });

@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleX, Clock, CloudCheck, type LucideIcon, Smartphone, TriangleAlert } from 'lucide-react-native';
+import { Check, CircleCheck, CircleX, Clock, CloudCheck, type LucideIcon, Smartphone } from '@/components/icons';
 import { StyleSheet, View } from 'react-native';
 import { categoryName, copy } from '@/constants/copy';
 import type { Category, Decision } from '@/data/types';
@@ -14,10 +14,10 @@ const looks: Record<Kind, { icon: LucideIcon; tone: keyof typeof color; bg: stri
   confirmed: { icon: CircleCheck, tone: 'confirmed', bg: color.confirmedBg },
   pending: { icon: Clock, tone: 'pending', bg: color.pendingBg },
   rejected: { icon: CircleX, tone: 'muted', bg: color.wash },
-  todo: { icon: TriangleAlert, tone: 'critical', bg: color.criticalBg },
+  todo: { icon: Clock, tone: 'pending', bg: color.pendingBg },
   upToDate: { icon: CircleCheck, tone: 'confirmed', bg: color.confirmedBg },
   local: { icon: Smartphone, tone: 'pending', bg: color.pendingBg },
-  synced: { icon: CloudCheck, tone: 'info', bg: color.infoBg },
+  synced: { icon: CloudCheck, tone: 'muted', bg: color.wash },
 };
 
 export const kindOf = (d: Decision): 'confirmed' | 'pending' | 'rejected' =>
@@ -117,5 +117,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: tap.min, paddingHorizontal: space.lg,
     borderRadius: radius.pill, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border,
   },
-  choiceOn: { backgroundColor: color.slate600, borderColor: color.slate600 },
+  choiceOn: { backgroundColor: color.primary, borderColor: color.primary },
 });

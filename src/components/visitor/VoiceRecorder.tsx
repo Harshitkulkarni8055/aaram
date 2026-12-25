@@ -1,7 +1,7 @@
 import {
   RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder, useAudioRecorderState,
 } from 'expo-audio';
-import { Mic, Square } from 'lucide-react-native';
+import { Mic, Square } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { AppText, PrimaryButton, SecondaryButton } from '@/components/ui';

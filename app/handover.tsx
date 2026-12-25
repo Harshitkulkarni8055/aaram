@@ -1,8 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Check, UsersRound } from 'lucide-react-native';
-import { useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { AppText, Avatar, Chevron, EmptyState, FormFooter, InfoNote, Press, PrimaryButton, Screen, ScreenHeader, SectionTitle } from '@/components/ui';
+import { Check, UsersRound } from '@/components/icons';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppText, Avatar, Chevron, EmptyState, FormFooter, Press, PrimaryButton, Screen, ScreenHeader, SectionTitle, Ticket, underHeader } from '@/components/ui';
+import { Passed } from '@/components/patient/Passed';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import { pendingFacts } from '@/lib/facts';
 import { firstName, withRoom } from '@/lib/format';
@@ -27,11 +28,19 @@ export default function HandOver() {
   const others = useAppStore((s) => s.nurses).filter((n) => n.id !== nurse.id);
   const [picked, setPicked] = useState<string[]>(params.patientId ? [params.patientId] : []);
   const [toId, setToId] = useState<string | null>(params.to ?? null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const [message, setMessage] = useState('');
 
   // A patient whose last handover is still unread cannot be chosen, even from a link.
   const chosen = patients.filter((p) => picked.includes(p.id) && !openHandover(handovers, p.id));
   const to = others.find((n) => n.id === toId);
+  // The ticket says who loses access, so bring it into view as soon as it appears.
+  const ready = !!to && chosen.length > 0;
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => scroll.current?.scrollToEnd(), 100);
+    return () => clearTimeout(timer);
+  }, [ready]);
   const toName = to ? firstName(to.name) : '';
 
   const toggle = (id: string) => {
@@ -51,12 +60,10 @@ export default function HandOver() {
   };
 
   return (
-    <Screen>
-      <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <ScreenHeader title={t.title} icon="close" onBack={leave} />
+    <Screen form header={<ScreenHeader title={t.title} icon="close" onBack={leave} />}>
         {patients.length === 0 ? <EmptyState icon={UsersRound} title={t.none} /> : (
           <>
-            <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+            <ScrollView ref={scroll} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
               <View style={styles.gap}>
                 <SectionTitle>{t.who}</SectionTitle>
                 {patients.map((p) => {
@@ -106,14 +113,18 @@ export default function HandOver() {
                   style={styles.input}
                 />
               </View>
-              {to && chosen.length > 0 ? <InfoNote text={t.effect(toName, chosen.length)} /> : null}
+              {ready && to ? (
+                <Ticket stub={<AppText>{t.effect(toName, chosen.length)}</AppText>}>
+                  <AppText variant="display">{chosen.map((p) => firstName(p.name)).join(', ')}</AppText>
+                  <Passed from={nurse.name} to={to.name} />
+                </Ticket>
+              ) : null}
             </ScrollView>
             <FormFooter>
-              <PrimaryButton label={to ? t.saveTo(toName) : t.save} disabled={!to || chosen.length === 0} onPress={save} />
+              <PrimaryButton label={to ? t.saveTo(toName) : t.save} disabled={!ready} onPress={save} />
             </FormFooter>
           </>
         )}
-      </KeyboardAvoidingView>
     </Screen>
   );
 }
@@ -139,7 +150,7 @@ function Option({ role, on, name, label, detail, photoUri, tone = 'muted', onPre
       </View>
       {role === 'button' ? <Chevron /> : (
         <View style={[styles.mark, role === 'radio' && styles.round, on && styles.markOn]}>
-          {on ? <Check size={18} strokeWidth={3} color={color.ink} /> : null}
+          {on ? <Check size={18} strokeWidth={3} color={color.onDark} /> : null}
         </View>
       )}
     </Press>
@@ -148,21 +159,21 @@ function Option({ role, on, name, label, detail, photoUri, tone = 'muted', onPre
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  body: { padding: space.lg, gap: space.xxl },
+  body: { padding: space.lg, paddingTop: underHeader, gap: space.xxl },
   gap: { gap: space.sm },
   option: {
     minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md,
-    borderWidth: 2, borderColor: color.border, backgroundColor: color.surface,
+    borderWidth: 2, borderColor: color.surface, backgroundColor: color.surface,
   },
-  optionOn: { borderColor: color.brand500 },
+  optionOn: { borderColor: color.primary },
   mark: {
     width: 28, height: 28, borderRadius: 8, borderWidth: 2, borderColor: color.muted, backgroundColor: color.surface,
     alignItems: 'center', justifyContent: 'center',
   },
   round: { borderRadius: radius.pill },
-  markOn: { backgroundColor: color.brand500, borderColor: color.brand500 },
+  markOn: { backgroundColor: color.primary, borderColor: color.primary },
   input: {
-    ...type.body, minHeight: 96, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.border,
+    ...type.body, minHeight: 96, padding: space.lg, borderRadius: radius.sm, borderWidth: 1, borderColor: color.field,
     backgroundColor: color.surface, color: color.ink,
   },
 });

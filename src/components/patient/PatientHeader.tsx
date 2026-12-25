@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { AppText, Avatar, PrimaryButton, SecondaryButton, TextButton } from '@/components/ui';
+import { AppText, PrimaryButton, SecondaryButton, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient } from '@/data/types';
 import { useAppStore } from '@/store/useAppStore';
@@ -20,10 +20,8 @@ export function PatientHeader({ patient }: { patient: Patient }) {
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
-        <Avatar name={patient.name} size={56} photoUri={patient.photoUri} />
         <View style={styles.flex}>
-          <AppText variant="bodyStrong">{copy.patient.age(patient.age)}</AppText>
-          {patient.room ? <AppText tone="muted">{patient.room}</AppText> : null}
+          <AppText tone={patient.room ? 'ink' : 'muted'}>{patient.room ?? copy.patient.room}</AppText>
         </View>
         {draft === null ? (
           <TextButton
@@ -60,12 +58,12 @@ export function PatientHeader({ patient }: { patient: Patient }) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: space.lg, gap: space.md },
+  wrap: { gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   flex: { flex: 1 },
   form: { gap: space.sm, paddingBottom: space.sm },
   input: {
     ...type.body, lineHeight: undefined, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.sm, borderWidth: 1,
-    borderColor: color.border, backgroundColor: color.surface, color: color.ink,
+    borderColor: color.field, backgroundColor: color.surface, color: color.ink,
   },
 });

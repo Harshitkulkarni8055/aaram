@@ -26,7 +26,7 @@ export function NoteText({ text, language, strong, quoted, highlight, style, ...
       {highlight && at >= 0 ? (
         <>
           {text.slice(0, at)}
-          <Text style={{ backgroundColor: color.brand200 }}>{highlight}</Text>
+          <Text style={{ backgroundColor: color.highlight }}>{highlight}</Text>
           {text.slice(at + highlight.length)}
         </>
       ) : text}

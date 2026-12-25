@@ -46,6 +46,6 @@ export function RecordDot() {
 
 const styles = StyleSheet.create({
   row: { height: MAX, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  bar: { width: 4, borderRadius: radius.pill, backgroundColor: color.brand500 },
+  bar: { width: 4, borderRadius: radius.pill, backgroundColor: color.primary },
   dot: { width: 12, height: 12, borderRadius: radius.pill, backgroundColor: color.critical },
 });

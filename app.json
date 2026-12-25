@@ -9,11 +9,11 @@
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "ios": { "bundleIdentifier": "com.example.aaram", "supportsTablet": false },
-    "android": { "package": "com.example.aaram", "predictiveBackGestureEnabled": false },
+    "android": { "package": "com.example.aaram", "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png", "backgroundColor": "#1F4D3F" }, "predictiveBackGestureEnabled": false },
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FF6B1A", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      ["expo-splash-screen", { "backgroundColor": "#1F4D3F", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
       ["expo-image-picker", {
         "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
         "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",
