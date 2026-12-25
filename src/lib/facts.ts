@@ -1,4 +1,4 @@
-import type { Category, Handover, Note, Patient, Proposal } from '@/data/types';
+import type { Category, Handover, HandoverRequest, Note, Patient, Proposal } from '@/data/types';
 
 export const needsConfirmation = (p: Proposal) =>
   p.status === 'pending' && (p.category !== 'other' || p.needsManualCategory);
@@ -27,15 +27,23 @@ export function todoCount(notes: Note[], handovers: Handover[], patientId: strin
 
 export type AttentionItem =
   | { kind: 'handover'; id: string; patient: Patient; at: number }
+  | { kind: 'request'; id: string; patient: Patient; at: number; byId: string }
   | { kind: 'flag'; id: string; patient: Patient; at: number; fact: Fact };
 
-// Unacknowledged handovers first, then pending flags; newest first within each group.
-export function attentionItems(patients: Patient[], notes: Note[], handovers: Handover[]): AttentionItem[] {
+// Unacknowledged handovers first, then handover requests, then pending flags; newest first within each group.
+export function attentionItems(
+  patients: Patient[], notes: Note[], handovers: Handover[], requests: HandoverRequest[] = [],
+): AttentionItem[] {
   const waiting = patients.flatMap((patient) =>
     handovers
       .filter((h) => h.patientId === patient.id && h.acknowledgedAt === null)
       .slice(0, 1)
       .map((h) => ({ kind: 'handover' as const, id: h.id, patient, at: h.shiftEndAt })),
+  );
+  const asked = patients.flatMap((patient) =>
+    requests
+      .filter((r) => r.patientId === patient.id)
+      .map((r) => ({ kind: 'request' as const, id: r.id, patient, at: r.at, byId: r.byId })),
   );
   const flags = patients.flatMap((patient) =>
     pendingFacts(notes, patient.id).map((fact) => ({
@@ -43,7 +51,7 @@ export function attentionItems(patients: Patient[], notes: Note[], handovers: Ha
     })),
   );
   const byTime = (a: { at: number }, b: { at: number }) => b.at - a.at;
-  return [...waiting.sort(byTime), ...flags.sort(byTime)];
+  return [...waiting.sort(byTime), ...asked.sort(byTime), ...flags.sort(byTime)];
 }
 
 // Notes with a medication, allergy or uncategorised item are never clamped.

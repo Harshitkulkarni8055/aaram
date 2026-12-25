@@ -8,7 +8,7 @@ export type SyncStatus = 'local' | 'synced';
 export type Nurse = { id: string; name: string; languages: Language[]; assignedPatientIds: string[] };
 
 export type Patient = {
-  id: string; name: string; bedId: string; age: number;
+  id: string; name: string; room: string | null; age: number;
   photoUri: string | null; isDementia: boolean; communicationNeeds: string[];
 };
 
@@ -26,17 +26,22 @@ export type Note = {
 export type Handover = {
   id: string; patientId: string; shiftEndAt: number;
   acknowledgedBy: string | null; acknowledgedAt: number | null;
+  fromId: string | null; message: string;
 };
+
+// A nurse without access asks the assigned nurse to hand a patient over.
+export type HandoverRequest = { id: string; patientId: string; byId: string; at: number };
 
 export type Visitor = {
   id: string; patientId: string; name: string; relationship: string; visitPurpose: string;
   visitedAt: number; consentGiven: true; consentRecordedBy: string; photoUri: string | null;
+  voiceUri: string | null; voiceMs: number;
 };
 
 export type AuditEntry = {
   id: string; timestamp: number; actorId: string;
   action: 'create' | 'edit' | 'confirm' | 'reject' | 'acknowledge' | 'undo' | 'sync';
-  entity: 'note' | 'proposal' | 'handover' | 'visitor'; entityId: string; detail: string;
+  entity: 'note' | 'proposal' | 'handover' | 'visitor' | 'request' | 'room'; entityId: string; patientId: string;
 };
 
 export type Draft = {

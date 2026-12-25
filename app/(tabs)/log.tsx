@@ -4,7 +4,7 @@ import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { LogEntry } from '@/components/patient/LogEntry';
-import { AppText, ChoiceChips, EmptyState, Press, Screen } from '@/components/ui';
+import { AppText, ChoiceChips, EmptyState, Press, Screen, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { announce } from '@/lib/a11y';
 import { groupByDay } from '@/lib/format';
@@ -52,7 +52,10 @@ export default function CentralLog() {
   return (
     <Screen>
       <View style={styles.top}>
-        <AppText variant="title" accessibilityRole="header">{copy.log.title}</AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="title" accessibilityRole="header" style={styles.title}>{copy.log.title}</AppText>
+          <TextButton label={copy.handover.title} onPress={() => router.push('/handover')} />
+        </View>
         <View style={styles.search}>
           <Search size={24} strokeWidth={2} color={color.muted} />
           <TextInput
@@ -105,6 +108,8 @@ const Gap = () => <View style={styles.gap} />;
 
 const styles = StyleSheet.create({
   top: { paddingHorizontal: space.lg, paddingTop: space.lg, gap: space.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center' },
+  title: { flex: 1 },
   search: {
     flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingLeft: space.md, gap: space.sm,
     borderRadius: radius.sm, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,

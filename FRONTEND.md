@@ -66,7 +66,7 @@ The Notion page, the original prompt and the reference pictures differ in places
 | Care tasks | Notion: if part of the MVP. Prompt: do not build | Left out |
 | AI assistant | Notion: "?". Prompt: do not build | Left out |
 | Storage | Prompt: Dexie database | In-memory store, because there is no backend in this template |
-| Bar labels | The picture shows icons only | Icon and label, so nobody has to guess |
+| Bar labels | The picture shows icons only | Icons only while closed. The + button opens the bar and shows the names |
 
 ## 3. Look and feel
 
@@ -205,6 +205,18 @@ export const type = {
 
 The template is light mode only. The bar stays dark on every screen.
 
+### 3.6 Changes on the `feature/ui-refresh` branch
+
+These replace any older text in this file that disagrees.
+
+- **Hero:** pure orange `#FF7A00` eases into white and ends halfway down the Needs attention card. Text on it is `ink`, never white. There is no brown or dark orange in it.
+- **My patients on Home:** one or two patients fill the row. Three or more scroll, with part of the next card showing.
+- **Bar:** 64 high, icons only. The + grows it upward: patients, then Record voice, Type note and Hand over, then the same tabs with their names. Tiles are never disabled; with no patient chosen, the next screen asks who it is for.
+- **Rooms:** `patient.room` is empty until a nurse writes it on the patient page. No codes are invented. Patients the nurse cannot open show their room, or initials such as "Patient KI".
+- **Handing over:** `/handover` moves patients to another nurse with an optional message. The old nurse loses access at once and can undo until it is acknowledged. A patient whose last handover is unread cannot be handed over again. From the Central Log a nurse can ask for a handover, and the assigned nurse sees it on Home.
+- **Visitors:** a face photo of at least 300 px is required. The purpose is checked for empty answers such as "idk", and the form previews the exact sentence the patient will hear. A voice message of up to 30 seconds is optional, recorded with `expo-audio` after consent. Visitors can be edited.
+- **Audit entries** store the patient, not a bed code, and mask the name for nurses without access.
+
 ## 4. Safety rules the interface must keep
 
 1. Nothing medical counts as a fact until a nurse confirms it. Pending items never appear among confirmed ones.
@@ -212,7 +224,7 @@ The template is light mode only. The bar stays dark on every screen.
 3. Never translate, shorten or rewrite a note.
 4. Medication reads "As recorded by [author] on [date]", followed by "Check the prescription or chart for dosing."
 5. No automatic identification of people from photos.
-6. A visitor cannot be saved without consent.
+6. A visitor cannot be saved, photographed or recorded without consent.
 7. Notes about patients who are not assigned to the current nurse are hidden in the Central Log.
 8. This banner is visible on every tab: "Prototype — synthetic data only. Not for clinical use."
 9. Every create, edit, confirm, reject, acknowledge and delete adds an audit entry.

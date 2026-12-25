@@ -4,7 +4,7 @@ import { AppText, Card, cardStyle, kindOf, LanguageTag, NoteText, Press, StatusP
 import { categoryName, copy, languageName } from '@/constants/copy';
 import type { Note, Patient, Proposal } from '@/data/types';
 import { mustShowInFull } from '@/lib/facts';
-import { firstName, formatStamp } from '@/lib/format';
+import { firstName, formatStamp, withRoom } from '@/lib/format';
 import { color, space, tap } from '@/theme';
 
 type CompactProps = { note: Note; patient: Patient; author: string; onPress: () => void };
@@ -13,7 +13,7 @@ export function CompactNoteCard({ note, patient, author, onPress }: CompactProps
   return (
     <Press onPress={onPress} style={[cardStyle(), styles.gap]}>
       <View style={styles.top}>
-        <AppText variant="bodyStrong" style={styles.name}>{patient.name} · {patient.bedId}</AppText>
+        <AppText variant="bodyStrong" style={styles.name}>{withRoom(patient)}</AppText>
         <AppText variant="caption" tone="muted">{formatStamp(note.timestamp)}</AppText>
       </View>
       <NoteText quoted text={note.originalText} language={note.language} numberOfLines={mustShowInFull(note) ? undefined : 2} />

@@ -19,7 +19,8 @@ export function useAttention() {
   const patients = useAssignedPatients();
   const notes = useAppStore((s) => s.notes);
   const handovers = useAppStore((s) => s.handovers);
-  return useMemo(() => attentionItems(patients, notes, handovers), [patients, notes, handovers]);
+  const requests = useAppStore((s) => s.requests);
+  return useMemo(() => attentionItems(patients, notes, handovers, requests), [patients, notes, handovers, requests]);
 }
 
 export function useNurseName() {

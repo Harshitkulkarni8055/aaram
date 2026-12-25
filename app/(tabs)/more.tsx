@@ -50,6 +50,13 @@ export default function More() {
         </Press>
 
         <View style={styles.section}>
+          <SectionTitle>{copy.more.shift}</SectionTitle>
+          <Card style={styles.rows}>
+            <Row label={copy.handover.action} onPress={() => router.push('/handover')} end={<Chevron />} />
+          </Card>
+        </View>
+
+        <View style={styles.section}>
           <SectionTitle>{copy.more.sync}</SectionTitle>
           <Card>
             <View style={styles.row}>

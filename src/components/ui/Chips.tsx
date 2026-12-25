@@ -13,7 +13,7 @@ type Kind = 'confirmed' | 'pending' | 'rejected' | 'todo' | 'upToDate' | 'local'
 const looks: Record<Kind, { icon: LucideIcon; tone: keyof typeof color; bg: string }> = {
   confirmed: { icon: CircleCheck, tone: 'confirmed', bg: color.confirmedBg },
   pending: { icon: Clock, tone: 'pending', bg: color.pendingBg },
-  rejected: { icon: CircleX, tone: 'muted', bg: color.bg },
+  rejected: { icon: CircleX, tone: 'muted', bg: color.wash },
   todo: { icon: TriangleAlert, tone: 'critical', bg: color.criticalBg },
   upToDate: { icon: CircleCheck, tone: 'confirmed', bg: color.confirmedBg },
   local: { icon: Smartphone, tone: 'pending', bg: color.pendingBg },
