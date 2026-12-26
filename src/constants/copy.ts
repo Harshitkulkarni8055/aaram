@@ -223,7 +223,7 @@ export const copy = {
     micNeeded: 'Allow the microphone to record, or go back and type the note.',
     noSound: 'The microphone gave no sound. Record again, or type the note.',
     sendAgain: 'Try again', typeInstead: 'Type the note',
-    fromVoice: 'AI wrote this from your voice. Check every word, above all medicines and doses. You cannot change the original after saving.',
+    fromVoice: 'Check every dose against what you said. AI wrote this from your voice and can mishear a number. Tap the text to correct it before you save.',
     micOff: 'Demo: the microphone is off. Nothing is recorded.',
     micOn: 'Demo: the microphone only moves the waves. Nothing is recorded.',
     placeholder: 'What did you notice?', review: 'Review note',

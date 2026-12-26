@@ -1,5 +1,5 @@
 import { Redirect, Stack, usePreventRemove, useRouter } from 'expo-router';
-import { CircleCheck } from '@/components/icons';
+import { CircleCheck, TriangleAlert } from '@/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { errorMessage, SERVER } from '@/api/client';
@@ -112,7 +112,7 @@ export default function Review() {
   return (
     <Screen form header={<ScreenHeader title={copy.note.reviewTitle} subtitle={withRoom(patient)} onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {voice ? <InfoNote text={draft.isSampleTranscript ? copy.sampleTranscript : copy.note.fromVoice} /> : null}
+          {voice ? <InfoNote icon={SERVER ? TriangleAlert : undefined} text={draft.isSampleTranscript ? copy.sampleTranscript : copy.note.fromVoice} /> : null}
           <View style={styles.gap}>
             <View style={styles.titleRow}>
               <SectionTitle>{copy.note.original}</SectionTitle>

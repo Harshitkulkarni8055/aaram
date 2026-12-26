@@ -33,7 +33,8 @@ const toPatient = (p: ApiPatient, now: number): Patient => ({
 function factText(f: ApiFact): string {
   const name = f.field_key.startsWith('medication_') ? f.field_key.slice('medication_'.length).replaceAll('_', ' ') : '';
   if (!name || f.field_value.toLowerCase().includes(name)) return f.field_value;
-  return `${name[0].toUpperCase()}${name.slice(1)}: ${f.field_value}`;
+  const shown = name.length < 3 ? name.toUpperCase() : `${name[0].toUpperCase()}${name.slice(1)}`; // BP
+  return `${shown}: ${f.field_value}`;
 }
 
 const toProposal = (f: ApiFact): Proposal => ({
