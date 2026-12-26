@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PatientScope } from "../services/patient-scope.service.js";
-import { callModel, parseJson, type Generate } from "./provider.js";
+import { callModel, CutOffError, parseJson, type Generate } from "./provider.js";
 import { retrievePatientMemory, type Conflict, type Evidence } from "./retrieve.js";
 
 export interface Answer {
@@ -29,7 +29,9 @@ Rules:
 - Notes may be in English, Hindi or Telugu. Always write the answer in the language and script of the question, even when the note is in another language.
 - Answer in one or two short sentences. Do not mention note IDs in the answer.
 - If notes disagree, give both sides and list both sources.
-- If the notes do not answer the question, set enoughInformation to false.
+- If a note says something directly about what is asked, report it, even if it is not a full yes or no.
+- If the notes say nothing about it, set enoughInformation to false.
+- Notes can be old. For "today", "tonight" or "yesterday" in a note, give the date it means instead, worked out from recordedAt.
 - In sourceIds, list the sourceId of every note you used, and no others.
 End with one JSON object and nothing after it, with these keys:
 answer (text), sourceIds (list of text), enoughInformation (true or false)`;
@@ -66,7 +68,13 @@ export async function answerQuestion(
     ...(e.rejected.length > 0 && { rejected: e.rejected }),
   }));
 
-  const raw = await generate(RULES, JSON.stringify({ notes, question }));
+  const data = JSON.stringify({ notes, question });
+  const started = Date.now();
+  const raw = await generate(RULES, data).catch((error: Error) => {
+    // A second try usually fits. Only if quick, so the app's 45 seconds are enough.
+    if (!(error instanceof CutOffError) || Date.now() - started > 12_000) throw error;
+    return generate(RULES, data);
+  });
   const reply = replySchema.safeParse(parseJson(raw)).data;
   if (!reply) throw new Error("The AI's reply could not be read");
   if (!reply.enoughInformation) return REFUSAL;
