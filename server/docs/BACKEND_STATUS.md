@@ -25,9 +25,11 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 
 ### Passed
 
-**With the RAG code and its routes**, on Node.js 26.15.1 and PostgreSQL 19 without pgvector: type checking and the build passed, and `npm test` passed 268 tests. The 7 vector tests were skipped. These tests use a fake AI.
+**With the RAG code, its routes and the worker**, on Node.js 26.15.1 and `pgvector/pgvector:pg17`: type checking passed, and `npm test` passed all 283 tests with none skipped. These tests use a fake AI.
 
-The RAG developer reports testing the routes on `pgvector/pgvector:pg17` with the real AI: all 273 tests passed with none skipped, and questions and handover drafts worked. That was before the last small fixes to retries and repeated requests.
+The RAG developer also ran the server and worker with the real AI and invented patients. New notes got suggested facts and embeddings, a food someone likes was flagged against an allergy to it, and questions and handover drafts worked.
+
+**With the RAG code and its routes, before the worker**, on Node.js 26.15.1 and PostgreSQL 19 without pgvector: type checking and the build passed, and `npm test` passed 268 tests. The 7 vector tests were skipped. These tests use a fake AI.
 
 **Before the RAG code**, with migration 007, on Node.js 26.15.1:
 
@@ -67,7 +69,7 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 - PostgreSQL versions other than 16, 17 and 19, and operating systems other than Windows
 - The Expo app on a phone or emulator
 - The Postman collection and the frontend client code since this review's fixes; both passed before them
-- A real automation worker; tests call its interfaces directly
+- The worker over many hours, or through a real AI outage; tests simulate failures
 - HTTPS, a reverse proxy, or any hosted deployment
 - Long-running use, large amounts of data, and backup and restore
 
@@ -84,6 +86,7 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 | Job claiming, retries, duplicates, proposed facts | `automation.test.ts` |
 | Question and handover generation routes | `assistant.test.ts` |
 | RAG functions | `rag.test.ts` |
+| Worker: suggesting facts from notes, retries | `worker.test.ts` |
 | Note embeddings and vector search | `embeddings.test.ts` |
 | Confirming, rejecting, conflicts | `card-fields.test.ts` |
 | Handover steps and sources | `handovers.test.ts` |
@@ -204,7 +207,7 @@ After pulling changes, run `npm install` and `npm run migrate`. Never edit a mig
 |---|---|
 | Expo app | Ready to start. The client code in [FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md) was run against the server before this review, but never on a phone |
 | Postman | Ready. Every request was run before this review |
-| Automation worker | Interfaces agreed and tested. The RAG developer has built the worker, but it isn't merged yet, so notes stay `pending` |
+| Automation worker | Ready. Start it with `npm run worker` beside the server; while it isn't running, notes stay `pending`. It needs the same three AI settings as the assistant |
 | RAG assistant | Question and handover routes are built. They need `AI_URL`, `AI_MODEL` and `AI_KEY` in `.env`; without them they return `503` |
 
 ## Remaining tasks
@@ -212,10 +215,8 @@ After pulling changes, run `npm install` and `npm run migrate`. Never edit a mig
 1. Update Node.js to 24.24.0 or later on every teammate's computer.
 2. Create `aaram_test` on every teammate's computer.
 3. Review and merge the `feature/backend` branch.
-4. Merge the `feature/rag-routes` branch.
-5. Decide whether notes may be sent to an outside AI provider. Use synthetic data until then.
-6. Move to a PostgreSQL server with pgvector and enable the extension.
-7. Review and merge the worker. Until then, new notes get no suggested facts or embeddings.
-8. Test the Expo app on a real phone over the local network.
-9. Decide whether file upload is needed for the demo.
-10. Rehearse the demo on the computer that will be used, with free disk space and memory.
+4. Decide whether notes may be sent to an outside AI provider. Use synthetic data until then.
+5. Move to a PostgreSQL server with pgvector and enable the extension.
+6. Test the Expo app on a real phone over the local network.
+7. Decide whether file upload is needed for the demo.
+8. Rehearse the demo on the computer that will be used, with free disk space and memory.
