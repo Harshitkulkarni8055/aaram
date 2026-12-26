@@ -3,6 +3,7 @@ import type { Observation } from "../repositories/observation.repository.js";
 import type { PatientScope } from "../services/patient-scope.service.js";
 import type { Period } from "../validation.js";
 import { readAll, readFacts } from "./facts.js";
+import { sameNumbers } from "./numbers.js";
 import { callModel, parseJson, type Generate } from "./provider.js";
 
 export interface HandoverItem {
@@ -44,14 +45,6 @@ const replySchema = z.object({
   urgent: z.boolean(),
 });
 
-/** Every number in the text, sorted, with Hindi and Telugu digits as 0-9. */
-const numbers = (text: string) =>
-  text
-    .replace(/[०-९౦-౯]/g, (digit) => String((digit.charCodeAt(0) & 15) - 6))
-    .match(/\d+(?:[.,:/]\d+)*/g)
-    ?.sort()
-    .join(" ");
-
 /**
  * Undefined when the AI fails, runs out of time, or adds, drops or changes a number,
  * such as a dose.
@@ -63,7 +56,7 @@ async function rewrite(note: string, generate: Generate, timeUp: Promise<undefin
   });
   const raw = await Promise.race([written, timeUp]);
   const reply = raw && replySchema.safeParse(parseJson(raw)).data;
-  return reply && numbers(reply.text) === numbers(note) ? reply : undefined;
+  return reply && sameNumbers(reply.text, note) ? reply : undefined;
 }
 
 async function rewriteAll(notes: Observation[], generate: Generate) {

@@ -8,6 +8,8 @@
   "scripts": {
     "test": "vitest run",
     "dev": "tsx watch src/server.ts",
+    "worker": "tsx src/worker.ts",
+    "worker:requeue": "tsx src/requeue.ts",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.test.json",

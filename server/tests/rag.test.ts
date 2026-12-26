@@ -4,7 +4,7 @@ import { pool } from "../src/db/pool.js";
 import { answerQuestion } from "../src/rag/answer.js";
 import { embedMissingNotes } from "../src/rag/embed.js";
 import { generateHandover } from "../src/rag/handover.js";
-import { callModel } from "../src/rag/provider.js";
+import { callModel, CutOffError } from "../src/rag/provider.js";
 import { retrievePatientMemory } from "../src/rag/retrieve.js";
 import { saveGeneratedHandover } from "../src/services/automation.service.js";
 import { openPatientScope, type PatientScope } from "../src/services/patient-scope.service.js";
@@ -143,7 +143,7 @@ describe("answerQuestion", () => {
     await addFact(water, "pending", "Water", "bedtime_drink");
     const drink = await answerQuestion(scope, "milk?", answersFrom(/milk/i));
     expect(drink.conflicts).toMatchObject([
-      { sourceIds: [milk, water], texts: ["bedtime drink: Milk", "bedtime drink: Water"] },
+      { sourceIds: [milk, water], texts: ["bedtime drink (preference): Milk", "bedtime drink (preference): Water"] },
     ]);
     expect((await answerQuestion(scope, "walks?", answersFrom(/Walks/))).conflicts).toEqual([]);
   });
@@ -175,6 +175,15 @@ describe("answerQuestion", () => {
     expect(unused).not.toHaveBeenCalled();
     await newNote(priya, pid, "Likes tea.");
     await expect(answerQuestion(scope, "tea?")).rejects.toThrow(/503/);
+  });
+
+  it("tries once more when a reply is cut off", async () => {
+    await newNote(priya, pid, "Likes tea.");
+    const generate = vi.fn(answersFrom(/tea/)).mockRejectedValueOnce(new CutOffError());
+    expect((await answerQuestion(scope, "tea?", generate)).enoughInformation).toBe(true);
+    generate.mockClear().mockRejectedValue(new CutOffError());
+    await expect(answerQuestion(scope, "tea?", generate)).rejects.toThrow(/cut off/);
+    expect(generate).toHaveBeenCalledTimes(2);
   });
 
   it("handles odd questions", async () => {

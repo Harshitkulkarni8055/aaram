@@ -113,6 +113,9 @@ export async function retrievePatientMemory(scope: PatientScope, question: strin
     })),
   ];
 
+  // The type matters: "drink milk" can be liked or avoided.
+  const side = (f: { field_type: string; field_key: string; field_value: string }) =>
+    `${f.field_key.replaceAll("_", " ")} (${f.field_type}): ${f.field_value}`;
   const conflicts = facts.pending.flatMap((f): Conflict[] => {
     const other = facts.confirmed.find((c) => c.id === f.conflicting_field?.id);
     if (!other || !f.source_is_current) return [];
@@ -120,7 +123,7 @@ export async function retrievePatientMemory(scope: PatientScope, question: strin
       {
         factIds: [other.id, f.id],
         sourceIds: [other.source_observation_id, f.source_observation_id],
-        texts: [describe(other), describe(f)],
+        texts: [side(other), side(f)],
       },
     ];
   });
