@@ -135,6 +135,21 @@ describe("answerQuestion", () => {
     expect(JSON.parse(sent).notes[0].rejected).toEqual(["dose: 50 mg"]);
   });
 
+  it("gives the AI Indian time, so a note from 1 am has the right date", async () => {
+    await priya.post(`/patients/${pid}/observations`, {
+      capture_type: "text",
+      raw_transcript: "Fell tonight.",
+      observed_at: "2026-01-06T01:00:00+05:30",
+    });
+    let sent = "";
+    const { citations } = await answerQuestion(scope, "fell?", (rules, user) => {
+      sent = user;
+      return answersFrom(/Fell/)(rules, user);
+    });
+    expect(JSON.parse(sent).notes[0].recordedAt).toBe("2026-01-06T01:00:00+05:30");
+    expect(citations[0].recordedAt.toISOString()).toBe("2026-01-05T19:30:00.000Z");
+  });
+
   it("shows both sides of a disagreement, but only when it is about a cited note", async () => {
     const milk = await newNote(priya, pid, "Likes milk.");
     const water = await newNote(priya, pid, "Asked for water.");

@@ -25,7 +25,7 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 
 ### Passed
 
-**With the RAG code, its routes and the worker**, on Node.js 26.15.1 and `pgvector/pgvector:pg17`: type checking passed, and `npm test` passed all 283 tests with none skipped. These tests use a fake AI.
+**With the RAG code, its routes and the worker**, on Node.js 26.15.1 and `pgvector/pgvector:pg17`: type checking passed, and `npm test` passed all 287 tests with none skipped. These tests use a fake AI.
 
 The RAG developer also ran the server and worker with the real AI and invented patients. New notes got suggested facts and embeddings, a food someone likes was flagged against an allergy to it, and questions and handover drafts worked.
 

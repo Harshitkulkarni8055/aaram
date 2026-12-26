@@ -28,6 +28,7 @@ async function processJob(job: ClaimedJob, generate: Generate): Promise<void> {
       generator: `${process.env.AI_MODEL ?? "unknown"}/facts-1`, // raise when RULES changes
       candidates,
     });
+    if (refused) console.error(`Job ${job.job_id}: ${refused} suggested facts dropped`);
   } catch (error) {
     if (error instanceof HttpError) {
       if (error.status === 409) return; // another worker has the job now
