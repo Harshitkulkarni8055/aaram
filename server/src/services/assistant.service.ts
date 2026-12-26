@@ -2,6 +2,7 @@ import { pool } from "../db/pool.js";
 import { HttpError } from "../errors.js";
 import { answerQuestion } from "../rag/answer.js";
 import { generateHandover, TooManyNotesError } from "../rag/handover.js";
+import { transcribe } from "../rag/transcribe.js";
 import { findByGenerationId } from "../repositories/handover.repository.js";
 import type { AuthUser } from "../types/auth.js";
 import type { Period } from "../validation.js";
@@ -21,6 +22,12 @@ function unavailable(error: unknown): HttpError {
   );
   return new HttpError(503, "The assistant is unavailable. Please try again");
 }
+
+/** Returns text for the nurse to check. Nothing is saved. */
+export const transcribeNote = (...recording: Parameters<typeof transcribe>) =>
+  transcribe(...recording).catch((error) => {
+    throw unavailable(error);
+  });
 
 export async function ask(user: AuthUser, patientId: string, question: string) {
   const scope = await openPatientScope(user, patientId);

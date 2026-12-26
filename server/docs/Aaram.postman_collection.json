@@ -1054,6 +1054,40 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Transcribe a recording (needs AI settings; choose an audio file)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "audio/mp4"
+              }
+            ],
+            "body": {
+              "mode": "file",
+              "file": {}
+            },
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}/transcriptions?language=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientId}}",
+                "transcriptions"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "en"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },

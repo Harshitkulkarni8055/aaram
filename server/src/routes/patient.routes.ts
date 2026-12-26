@@ -18,6 +18,7 @@ import { cardFieldRouter } from "./card-field.routes.js";
 import { handoverRouter } from "./handover.routes.js";
 import { observationRouter } from "./observation.routes.js";
 import { questionRouter } from "./question.routes.js";
+import { transcriptionRouter } from "./transcription.routes.js";
 import { visitorRouter } from "./visitor.routes.js";
 
 export const patientRouter = Router();
@@ -125,4 +126,9 @@ patientRouter.use(
 );
 patientRouter.use("/:patientId/handovers", requirePatientAccess, handoverRouter);
 patientRouter.use("/:patientId/questions", requirePatientAccess, questionRouter);
+patientRouter.use(
+  "/:patientId/transcriptions",
+  requirePatientAccess,
+  transcriptionRouter
+);
 patientRouter.use("/:patientId/visitors", requirePatientAccess, visitorRouter);

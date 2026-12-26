@@ -25,7 +25,7 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 
 ### Passed
 
-**With the RAG code, its routes and the worker**, on Node.js 26.15.1 and `pgvector/pgvector:pg17`: type checking passed, and `npm test` passed all 287 tests with none skipped. These tests use a fake AI.
+**With the RAG code, its routes and the worker**, on Node.js 26.15.1 and `pgvector/pgvector:pg17`: type checking passed, and `npm test` passed all 295 tests with none skipped. These tests use a fake AI.
 
 The RAG developer also ran the server and worker with the real AI and invented patients. New notes got suggested facts and embeddings, a food someone likes was flagged against an allergy to it, and questions and handover drafts worked.
 
@@ -85,6 +85,7 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 | Safe retries, permanent originals, revisions | `observations.test.ts` |
 | Job claiming, retries, duplicates, proposed facts | `automation.test.ts` |
 | Question and handover generation routes | `assistant.test.ts` |
+| Speech-to-text route | `transcriptions.test.ts` |
 | RAG functions | `rag.test.ts` |
 | Worker: suggesting facts from notes, retries | `worker.test.ts` |
 | Note embeddings and vector search | `embeddings.test.ts` |
@@ -208,7 +209,7 @@ A nurse must check every suggested fact against its note, above all medicine dos
 - A suggested medicine can lack its dose when the dose is in another sentence ("Insulin. 10 units at night.") or the medicine is named again without it ("Insulin 10 units. Asked about insulin.").
 - If a sentence has two doses, a fact with only one is accepted: "5 mg morning" from "5 mg morning and 10 mg night".
 - A medicine without a dose is refused if its sentence has any other number: "Takes insulin and walks 2 km".
-- Numbers written as words, such as "ten units", are not checked in facts or handovers.
+- Numbers written as words, such as "ten units", are not checked in facts or handovers. Speech-to-text writes most numbers as digits, but not "half a tablet", nor "one tablet" in Telugu.
 - A reply is sometimes cut off. A question then returns `503` and works when asked again; the worker retries notes by itself.
 
 ## Integration readiness
