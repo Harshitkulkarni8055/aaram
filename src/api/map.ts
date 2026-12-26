@@ -25,7 +25,7 @@ export function ageOn(birth: string | null, now: number): number | null {
 }
 
 const toPatient = (p: ApiPatient, now: number): Patient => ({
-  id: p.id, name: p.full_name, room: p.room_number, age: ageOn(p.date_of_birth, now), photoUri: null, isDementia: false,
+  id: p.id, name: p.full_name, room: p.room_number && `Room ${p.room_number}`, age: ageOn(p.date_of_birth, now), photoUri: null, isDementia: false,
   communicationNeeds: [], language: toLanguage(p.preferred_language),
 });
 

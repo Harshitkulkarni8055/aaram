@@ -56,6 +56,9 @@ export default function Review() {
     };
   }, [clearDraft]);
 
+  // Only after the saved screen is showing: without a draft, this screen goes to Home.
+  useEffect(() => { if (savedNoteId) clearDraft(); }, [savedNoteId, clearDraft]);
+
   const ordered = useMemo(() => [...(draft?.proposals ?? [])].sort(medicalFirst), [draft?.proposals]);
 
   if (savedNoteId) return <Saved noteId={savedNoteId} />;
@@ -206,7 +209,7 @@ function Saved({ noteId }: { noteId: string }) {
         <AppText style={styles.centred}>{patient.name} · {formatTime(note.timestamp)}</AppText>
         <AppText tone="muted" style={styles.centred}>
           {note.syncStatus === 'local' ? copy.note.savedLocal : copy.note.savedSynced}
-          {pending > 0 ? ` ${copy.note.needConfirmation(pending)}` : SERVER ? ` ${copy.note.aiLater}` : ''}
+          {pending > 0 ? ` ${copy.note.needConfirmation(pending)}` : SERVER ? ` ${copy.note.aiNow}` : ''}
         </AppText>
       </View>
       <FormFooter>

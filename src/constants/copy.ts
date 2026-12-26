@@ -172,7 +172,7 @@ export const copy = {
     conflict: 'These records disagree', sources: 'Where this comes from',
   },
   aiHandover: {
-    period: 'Notes from the last', hours: (n: string) => `${n} hours`, anyone: 'Any assigned nurse',
+    period: 'Notes from the last', hours: (n: string) => `${n} hours`, anyone: 'Any assigned nurse', noOne: 'No other nurse is assigned to this patient, so nobody can acknowledge this handover yet. Ask an administrator to assign one.',
     write: 'Write handover with AI', busy: 'Writing the handover…', nothing: 'Nothing was recorded in this period.',
     draftFor: (name: string) => `Draft handover for ${name}`,
     to: (name: string | null) => `For ${name ?? 'any assigned nurse'}`,
@@ -226,7 +226,7 @@ export const copy = {
     rules: 'Sorted by simple keyword rules. Check every line.',
     tally: (confirmed: number, pending: number) =>
       `${confirmed} confirmed · ${plural(pending, 'needs', 'need')} checking`,
-    save: 'Save note', saving: 'Saving…', aiLater: 'After you save, AI suggests facts from this note. They appear on the patient’s page for you to check.', empty: 'There is no text to save. Type the note or record again.',
+    save: 'Save note', saving: 'Saving…', aiLater: 'After you save, AI suggests facts from this note. They appear on the patient’s page for you to check.', aiNow: 'AI is reading it. Suggested facts will appear on the patient’s page for you to check.', empty: 'There is no text to save. Type the note or record again.',
     discardTitle: 'Discard this note?', discardBody: 'It has not been saved.', keepEditing: 'Keep editing',
     discard: 'Discard note',
     replaceTitle: 'Replace this text?', replaceBody: 'Your edits will be lost.', keepText: 'Keep text',

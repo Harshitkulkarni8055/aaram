@@ -127,6 +127,7 @@ export function AiHandover() {
                       onChange={(id) => change(() => setToId(id || null))} />
                   </Choice>
                 ) : null}
+                {patient && others.length === 0 ? <InfoNote icon={TriangleAlert} text={t.noOne} /> : null}
                 {busy ? <ActivityIndicator size="large" color={color.primary} accessibilityLabel={t.busy} /> : null}
               </>
             )}

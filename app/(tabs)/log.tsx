@@ -8,6 +8,7 @@ import { AppText, BrandHeader, ChoiceChips, EmptyState, InfoNote, Press, Screen,
 import { copy } from '@/constants/copy';
 import { announce } from '@/lib/a11y';
 import { groupByDay } from '@/lib/format';
+import { SERVER } from '@/api/client';
 import { buildLog, type LogFilter } from '@/lib/logFilter';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
@@ -15,7 +16,9 @@ import { useOrganization } from '@/store/useSession';
 import { useOnTabReselect } from '@/store/useTabReselect';
 import { color, radius, space, tap, type } from '@/theme';
 
-const filters = (['all', 'notes', 'activity', 'mine', 'review', 'unsynced'] as const).map((value) => ({ value, label: copy.log.filters[value] }));
+// The server sends only notes, about this nurse's own patients, so the other filters would change nothing.
+const offered: LogFilter[] = SERVER ? ['all', 'review'] : ['all', 'notes', 'activity', 'mine', 'review', 'unsynced'];
+const filters = offered.map((value) => ({ value, label: copy.log.filters[value] }));
 
 export default function CentralLog() {
   const router = useRouter();

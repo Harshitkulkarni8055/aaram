@@ -63,13 +63,14 @@ export function signOut() {
   useAppStore.setState({ patients: [], notes: [], handovers: [], draft: null });
 }
 
+// The caller clears the draft, once its own screen no longer needs it.
 // `id` and `at` stay the same when the same note is sent again, so it is saved once.
 export async function sendNote(draft: Draft, id: string, observedAt: string): Promise<string> {
   const { observation } = await api<{ observation: ApiNote }>('POST', `/patients/${draft.patientId}/observations`, {
     capture_type: draft.source === 'voice' ? 'voice' : 'text', raw_transcript: draft.text,
     language: draft.language.slice(0, 2), client_note_id: id, observed_at: observedAt,
   });
-  useAppStore.setState((s) => ({ notes: [toNote(observation, []), ...s.notes.filter((n) => n.id !== observation.id)], draft: null }));
+  useAppStore.setState((s) => ({ notes: [toNote(observation, []), ...s.notes.filter((n) => n.id !== observation.id)] }));
   refreshSoon();
   return observation.id;
 }

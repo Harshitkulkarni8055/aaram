@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SERVER } from '@/api/client';
 import { StyleSheet, View } from 'react-native';
 import { AppText, NoteText, TextButton } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
@@ -10,7 +11,8 @@ import { space } from '@/theme';
 // Offers a note in the reader's preferred language. The original always stays above it, unchanged.
 export function NoteTranslation({ note }: { note: Note }) {
   const target = useCurrentNurse().languages[0];
-  return note.language === target ? null : <Switcher key={target} note={note} target={target} />;
+  // With a server there is no translation yet, and Ask answers in the reader's language.
+  return SERVER || note.language === target ? null : <Switcher key={target} note={note} target={target} />;
 }
 
 function Switcher({ note, target }: { note: Note; target: Note['language'] }) {
