@@ -54,7 +54,7 @@ export async function confirmCardField(
     // Rival candidates may be confirmed at the same moment.
     await lockPatient(db, patientId);
     const field = await findPending(db, patientId, fieldId);
-    const rival = await cardFields.findConfirmedRival(db, patientId, field);
+    const rival = await cardFields.findConfirmedRival(db, field.id);
 
     if (rival?.id !== supersedes) {
       throw new HttpError(
@@ -63,7 +63,11 @@ export async function confirmCardField(
           ? "Conflicts with a confirmed fact; name it in supersedes to replace it"
           : "The fact named in supersedes is not the one being replaced",
         rival && {
-          conflicting_field: { id: rival.id, field_value: rival.field_value },
+          conflicting_field: {
+            id: rival.id,
+            field_type: rival.field_type,
+            field_value: rival.field_value,
+          },
         }
       );
     }

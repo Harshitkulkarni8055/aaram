@@ -40,17 +40,12 @@ const audit = (
     newValues,
   });
 
-/** Stores a draft written by the nurse or, with a null actor, by automation. */
-export async function saveDraft(
+export async function requireIncomingNurse(
   db: Db,
   patientId: string,
   outgoingNurseId: string,
-  input: handovers.NewHandover,
-  author: { actorId: string | null; generator?: string }
-): Promise<handovers.Handover> {
-  const sources = [...new Set(input.source_observation_ids)].sort();
-  const incoming = input.incoming_nurse_id;
-
+  incoming: string | undefined
+): Promise<void> {
   if (
     incoming &&
     (incoming === outgoingNurseId ||
@@ -62,6 +57,23 @@ export async function saveDraft(
       "Incoming nurse must be another nurse assigned to this patient"
     );
   }
+}
+
+/** Stores a draft written by the nurse or, with a null actor, by automation. */
+export async function saveDraft(
+  db: Db,
+  patientId: string,
+  outgoingNurseId: string,
+  input: handovers.NewHandover,
+  author: { actorId: string | null; generator?: string }
+): Promise<{ created: boolean; handover: handovers.Handover }> {
+  const sources = [...new Set(input.source_observation_ids)].sort();
+  await requireIncomingNurse(
+    db,
+    patientId,
+    outgoingNurseId,
+    input.incoming_nurse_id
+  );
   if ((await countForPatient(db, patientId, sources)) !== sources.length) {
     throw new HttpError(400, "Source observations must belong to this patient");
   }
@@ -85,7 +97,7 @@ export async function saveDraft(
     ) {
       throw new HttpError(409, "Generation ID already used");
     }
-    return saved;
+    return { created: false, handover: saved };
   }
 
   await audit(db, author.actorId, patientId, id, "created", {
@@ -93,7 +105,7 @@ export async function saveDraft(
     source_observation_ids: sources,
     generator: author.generator,
   });
-  return getHandover(patientId, id, db);
+  return { created: true, handover: await getHandover(patientId, id, db) };
 }
 
 export async function createHandover(
@@ -105,9 +117,10 @@ export async function createHandover(
     throw new HttpError(403, "Only nurses can hand over a shift");
   }
 
-  return withTransaction((db) =>
+  const { handover } = await withTransaction((db) =>
     saveDraft(db, patientId, user.id, input, { actorId: user.id })
   );
+  return handover;
 }
 
 export async function confirmHandover(

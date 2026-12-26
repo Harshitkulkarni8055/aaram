@@ -28,6 +28,7 @@ tags:
   - name: Observations
   - name: Card fields
   - name: Handovers
+  - name: Assistant
   - name: Visitors
 
 paths:
@@ -517,6 +518,45 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Unexpected" }
 
+  /patients/{patientId}/handovers/generate:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    post:
+      tags: [Handovers]
+      operationId: generateHandover
+      summary: Draft a handover from the period's notes with AI (nurses only)
+      description: |
+        Can take about 30 seconds. Repeating a request with the same
+        generation_id returns the draft already saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GenerateHandover" }
+      responses:
+        "200":
+          description: |
+            The draft saved earlier for this generation_id, or null if no notes
+            were recorded in the period
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handover]
+                properties:
+                  handover:
+                    oneOf:
+                      - $ref: "#/components/schemas/Handover"
+                      - type: "null"
+        "201": { $ref: "#/components/responses/Handover" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/AssistantUnavailable" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
   /patients/{patientId}/handovers/{handoverId}:
     parameters:
       - $ref: "#/components/parameters/PatientId"
@@ -567,6 +607,40 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/questions:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    post:
+      tags: [Assistant]
+      operationId: askQuestion
+      summary: Ask the AI about a patient's notes
+      description: Can take about 30 seconds. Nothing is saved.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string, minLength: 1, maxLength: 500 }
+              example: { question: "What does she drink at bedtime?" }
+      responses:
+        "200":
+          description: The answer, or enough_information false
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answer]
+                properties:
+                  answer: { $ref: "#/components/schemas/Answer" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/AssistantUnavailable" }
         default: { $ref: "#/components/responses/Unexpected" }
 
   /patients/{patientId}/visitors:
@@ -729,6 +803,12 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
           example: { error: Note ID already used }
+    AssistantUnavailable:
+      description: The AI failed or took too long; nothing was saved
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: The assistant is unavailable. Please try again }
     Unexpected:
       description: |
         Any other error, such as 413 for a body over 1 MB or 500 for a server
@@ -1025,9 +1105,12 @@ components:
 
     ConflictingField:
       type: object
-      required: [id, field_value]
+      required: [id, field_type, field_value]
       properties:
         id: { $ref: "#/components/schemas/Id" }
+        field_type:
+          type: string
+          enum: [preference, avoid, care_need, family_contact, medical_flag]
         field_value: { type: string }
 
     CardField:
@@ -1134,6 +1217,84 @@ components:
               source_observation_ids:
                 type: array
                 items: { $ref: "#/components/schemas/Id" }
+
+    GenerateHandover:
+      type: object
+      required: [generation_id, period_start, period_end]
+      properties:
+        generation_id:
+          $ref: "#/components/schemas/Id"
+          description: Made by the app; reuse it when retrying
+        incoming_nurse_id:
+          $ref: "#/components/schemas/Id"
+          description: Another active nurse assigned to this patient
+        period_start:
+          $ref: "#/components/schemas/Timestamp"
+          description: At most 5 minutes in the future
+        period_end:
+          $ref: "#/components/schemas/Timestamp"
+          description: Not before period_start; at most 24 hours in the future
+
+    Answer:
+      type: object
+      required:
+        - text
+        - enough_information
+        - uses_unconfirmed
+        - citations
+        - conflicts
+      properties:
+        text: { type: string }
+        enough_information: { type: boolean }
+        uses_unconfirmed:
+          type: boolean
+          description: True if any cited source is not confirmed; warn the nurse
+        citations:
+          type: array
+          items:
+            type: object
+            required:
+              - observation_id
+              - revision_id
+              - card_field_id
+              - category
+              - text
+              - rejected
+              - observed_at
+              - author_name
+              - status
+            properties:
+              observation_id: { $ref: "#/components/schemas/Id" }
+              revision_id: { $ref: "#/components/schemas/NullableId" }
+              card_field_id:
+                $ref: "#/components/schemas/NullableId"
+                description: Null when the source is the whole note
+              category: { type: [string, "null"] }
+              text: { type: string }
+              rejected:
+                type: array
+                description: Values in the note that a nurse judged wrong
+                items: { type: string }
+              observed_at: { $ref: "#/components/schemas/Timestamp" }
+              author_name: { type: string }
+              status: { type: string, enum: [confirmed, unconfirmed] }
+        conflicts:
+          type: array
+          description: Confirmed facts that a pending fact disagrees with
+          items:
+            type: object
+            required: [card_field_ids, observation_ids, texts]
+            properties:
+              card_field_ids:
+                type: array
+                description: The confirmed fact, then the pending one
+                items: { $ref: "#/components/schemas/Id" }
+              observation_ids:
+                type: array
+                items: { $ref: "#/components/schemas/Id" }
+              texts:
+                type: array
+                items: { type: string }
 
     CreateHandover:
       type: object

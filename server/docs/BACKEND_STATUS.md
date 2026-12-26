@@ -15,7 +15,7 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 - **Authentication:** login with bcrypt, 8-hour tokens, logout, login rate limiting; disabled accounts are blocked at once
 - **Patients:** list, read, create, update, deactivate; nurse assignments
 - **Observations:** voice transcripts and typed notes, safe retries, corrections, permanent originals
-- **Card fields:** review of proposed facts, conflict handling, source references
+- **Card fields:** review of proposed facts, conflict handling (including a food or drink both liked and avoided), source references
 - **Handovers:** draft, confirm, acknowledge, with source notes
 - **Visitors:** records, with consent required for media references
 - **Automation support:** job queue, storage of proposed facts, handover points with their notes, storage of note embeddings, patient-scoped reading, text search and vector search ([RAG_INTEGRATION.md](RAG_INTEGRATION.md))
@@ -25,7 +25,11 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 
 ### Passed
 
-**Current code**, with migration 007, on Node.js 26.15.1:
+**With the RAG code and its routes**, on Node.js 26.15.1 and PostgreSQL 19 without pgvector: type checking and the build passed, and `npm test` passed 268 tests. The 7 vector tests were skipped. These tests use a fake AI.
+
+The RAG developer reports testing the routes on `pgvector/pgvector:pg17` with the real AI: all 273 tests passed with none skipped, and questions and handover drafts worked. That was before the last small fixes to retries and repeated requests.
+
+**Before the RAG code**, with migration 007, on Node.js 26.15.1:
 
 | Check | Result |
 |---|---|
@@ -59,12 +63,11 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 
 ### Not tested
 
-- The `pgvector/pgvector:pg17` image itself
 - The setup steps from start to finish on a teammate's computer
 - PostgreSQL versions other than 16, 17 and 19, and operating systems other than Windows
 - The Expo app on a phone or emulator
 - The Postman collection and the frontend client code since this review's fixes; both passed before them
-- A real automation worker, AI provider or RAG assistant; tests call the interfaces directly
+- A real automation worker; tests call its interfaces directly
 - HTTPS, a reverse proxy, or any hosted deployment
 - Long-running use, large amounts of data, and backup and restore
 
@@ -79,6 +82,8 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 | Rate limiting | `login-rate-limit.test.ts` |
 | Safe retries, permanent originals, revisions | `observations.test.ts` |
 | Job claiming, retries, duplicates, proposed facts | `automation.test.ts` |
+| Question and handover generation routes | `assistant.test.ts` |
+| RAG functions | `rag.test.ts` |
 | Note embeddings and vector search | `embeddings.test.ts` |
 | Confirming, rejecting, conflicts | `card-fields.test.ts` |
 | Handover steps and sources | `handovers.test.ts` |
@@ -130,6 +135,8 @@ Under `/api/v1`. Details are in [API_REFERENCE.md](API_REFERENCE.md).
 | GET | `/patients/{patientId}/handovers/{handoverId}` | Patient access |
 | POST | `/patients/{patientId}/handovers/{handoverId}/confirm` | Outgoing nurse |
 | POST | `/patients/{patientId}/handovers/{handoverId}/acknowledge` | Incoming nurse |
+| POST | `/patients/{patientId}/handovers/generate` | Assigned nurse; needs the AI settings |
+| POST | `/patients/{patientId}/questions` | Patient access; needs the AI settings |
 | GET, POST | `/patients/{patientId}/visitors` | Patient access |
 
 "Patient access" means an assigned nurse or an administrator.
@@ -195,18 +202,18 @@ After pulling changes, run `npm install` and `npm run migrate`. Never edit a mig
 |---|---|
 | Expo app | Ready to start. The client code in [FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md) was run against the server before this review, but never on a phone |
 | Postman | Ready. Every request was run before this review |
-| Automation worker | Interfaces ready and tested, but **provisional** until the teammate agrees. No worker exists, so notes stay `pending` |
-| RAG assistant | Patient-scoped reading and search are ready. There is no HTTP endpoint for questions |
+| Automation worker | Interfaces agreed and tested. The RAG developer has built the worker, but it isn't merged yet, so notes stay `pending` |
+| RAG assistant | Question and handover routes are built. They need `AI_URL`, `AI_MODEL` and `AI_KEY` in `.env`; without them they return `503` |
 
 ## Remaining tasks
 
 1. Update Node.js to 24.24.0 or later on every teammate's computer.
 2. Create `aaram_test` on every teammate's computer.
 3. Review and merge the `feature/backend` branch.
-4. Agree the automation contract: where the worker runs, the `field_key` names, and what starts a handover draft.
+4. Merge the `feature/rag-routes` branch.
 5. Decide whether notes may be sent to an outside AI provider. Use synthetic data until then.
 6. Move to a PostgreSQL server with pgvector and enable the extension.
-7. Build the worker, the question route and the handover generation route.
+7. Review and merge the worker. Until then, new notes get no suggested facts or embeddings.
 8. Test the Expo app on a real phone over the local network.
 9. Decide whether file upload is needed for the demo.
 10. Rehearse the demo on the computer that will be used, with free disk space and memory.

@@ -192,8 +192,15 @@ export async function failJob(
 export const requeueFailedJob = (jobId: string) =>
   jobs.requeueFailedJob(pool, parse(id, jobId));
 
+/** Requeues every failed job, for use after an outage; returns how many. */
+export const requeueFailedJobs = () => jobs.requeueFailedJobs(pool);
+
 /** Stores a generated draft for the outgoing nurse to confirm. */
-export async function saveGeneratedHandover(input: unknown): Promise<Handover> {
+export const saveGeneratedHandover = async (input: unknown): Promise<Handover> =>
+  (await storeGeneratedHandover(input)).handover;
+
+/** The same, also telling whether this call created the draft. */
+export async function storeGeneratedHandover(input: unknown) {
   const { patient_id, outgoing_nurse_id, generator, ...draft } = parse(
     generatedHandoverSchema,
     input
