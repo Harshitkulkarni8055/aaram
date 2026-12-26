@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:3000/api/v1
+
+### Health check
+GET {{baseUrl}}/health
+
+### Nurse login
+# @name nurseLogin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "anjali@aaram.test",
+    "password": "AaramDemo@123"
+}
+
+### Get authenticated user
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{nurseLogin.response.body.$.token}}
+
+### Unauthorized request
+GET {{baseUrl}}/auth/me
+
+### Incorrect password
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+    "email": "anjali@aaram.test",
+    "password": "wrongpassword"
+}

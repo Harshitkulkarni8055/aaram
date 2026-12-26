@@ -18,7 +18,7 @@ const handover = (patch: Partial<ApiHandover>): ApiHandover => ({
 });
 const load = (patch: Partial<PatientRecord>) => toAppData(me, 'en-IN', [{
   patient: { id: 'p1', full_name: 'Lakshmi Devi', date_of_birth: '1948-05-12', room_number: '101', preferred_language: 'te' },
-  notes: [note], facts: [], handovers: [], assignments: [], ...patch,
+  notes: [note], facts: [], handovers: [], assignments: [], visitors: [], contact: null, ...patch,
 }], Date.parse('2026-01-06T00:00:00Z'));
 
 describe('server data', () => {
@@ -34,6 +34,19 @@ describe('server data', () => {
       conflicting_field: { id: 'old', field_type: 'avoid', field_value: 'Peanut allergy' },
     })] }).notes;
     expect(saved.proposals[0].conflict).toEqual({ id: 'old', text: 'Peanut allergy', category: 'avoid' });
+  });
+
+  it('shows who to call first, and whether they know a visitor', () => {
+    const { contacts, checks } = load({
+      contact: { full_name: 'Suresh Devi', relationship: 'Son', email: 'suresh@example.com', phone: '+91 98765 43210', updated_at: '2026-01-05T10:00:00.000Z' },
+      visitors: [{
+        id: 'v1', patient_id: 'p1', full_name: 'Ravi Kumar', relationship: null, visited_at: '2026-01-05T10:00:00.000Z', check_status: 'waiting',
+        check_method: null, check_contact_name: 'Suresh Devi', checked_by_name: null, checked_at: null, check_email_sent_at: null, check_expires_at: null,
+      }],
+    });
+    expect(contacts.p1.phone).toBe('+91 98765 43210');
+    expect(checks).toMatchObject([{ name: 'Ravi Kumar', relationship: '', status: 'waiting', emailSent: false }]);
+    expect(load({}).contacts).toEqual({});
   });
 
   it('gives every kind of fact a group the patient page shows', () => {

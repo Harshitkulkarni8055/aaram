@@ -1,5 +1,5 @@
-import type { Category, Handover, Language, Note, Nurse, Patient, Proposal } from '@/data/types';
-import type { ApiFact, ApiHandover, ApiNote, ApiPatient, ApiUser, FieldType, PatientRecord } from './types';
+import type { Category, FirstContact, Handover, Language, Note, Nurse, Patient, Proposal, VisitorCheck } from '@/data/types';
+import type { ApiContact, ApiFact, ApiHandover, ApiNote, ApiPatient, ApiUser, ApiVisitor, FieldType, PatientRecord } from './types';
 
 const at = (time: string) => Date.parse(time);
 
@@ -65,6 +65,14 @@ function toHandover(h: ApiHandover, userId: string): Handover[] {
   }];
 }
 
+const toContact = (c: ApiContact): FirstContact => ({ name: c.full_name, relationship: c.relationship, email: c.email, phone: c.phone, updatedAt: c.updated_at });
+
+const toCheck = (v: ApiVisitor): VisitorCheck => ({
+  id: v.id, patientId: v.patient_id, name: v.full_name, relationship: v.relationship ?? '', addedAt: at(v.visited_at),
+  status: v.check_status, contactName: v.check_contact_name ?? '', checkedAt: v.checked_at ? at(v.checked_at) : null,
+  calledBy: v.checked_by_name, emailSent: v.check_email_sent_at !== null, expiresAt: v.check_expires_at ? at(v.check_expires_at) : null,
+});
+
 // The server lists only the patients this nurse is assigned to.
 export function toAppData(user: ApiUser, language: Language, records: PatientRecord[], now: number) {
   const names = new Map<string, string>();
@@ -89,5 +97,7 @@ export function toAppData(user: ApiUser, language: Language, records: PatientRec
     patients: records.map((r) => toPatient(r.patient, now)),
     notes: records.flatMap((r) => r.notes.map((n) => toNote(n, r.facts))),
     handovers: records.flatMap((r) => r.handovers.flatMap((h) => toHandover(h, user.id))),
+    contacts: Object.fromEntries(records.flatMap((r) => (r.contact ? [[r.patient.id, toContact(r.contact)]] : []))),
+    checks: records.flatMap((r) => r.visitors.map(toCheck)),
   };
 }

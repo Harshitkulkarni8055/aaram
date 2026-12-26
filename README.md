@@ -14,20 +14,44 @@ A nursing handover app for Indian old age homes. A nurse opens it at the start o
 - **Central Log** is a timeline of every note and activity in the home. All its staff can read it; only the assigned nurse can change a record.
 - Notes are sorted by simple keyword rules. Nothing counts as a fact until a nurse confirms it.
 
-There is no backend, network access or AI. The login is a front-end placeholder: accounts live in memory, passwords are not protected and the token is not signed, so do not use a real password. The microphone records only visitor voice messages, after consent. Note recording is still simulated: there the microphone only moves the waves, and nothing is saved. Data lives in memory and resets when the app restarts.
+The app runs in two ways:
+
+- **With the server** (`server/`): real sign-in and saved notes, voice notes turned into text, facts suggested by AI, an Ask tab, and handovers drafted by AI. A nurse checks everything AI writes. Each patient can have a first contact, who is asked by email whether they know a new visitor (see below). Sign-up, visitor photos and messages, room editing, moving a patient to another nurse, rejecting a handover and the activity log are not connected yet.
+- **On its own**, as described above: sample data in memory, with no network or AI. The sign-in is a placeholder, so do not use a real password. Voice notes use a sample sentence, and everything resets when the app restarts.
 
 ## Run it
 
 You need [Node.js](https://nodejs.org) and a phone with an Expo Go version that supports SDK 58. The phone and computer must be on the same Wi-Fi.
 
 ```sh
-git clone https://github.com/Harshitkulkarni8055/aaram.git
+git clone -b final https://github.com/Tribhuvan-26/aaram.git
 cd aaram
 npm install
 npx expo start
 ```
 
 Scan the QR code with Expo Go on Android, or with the Camera app on iPhone.
+
+### With the server
+
+1. Set up and start the server and its worker: [server/docs/BACKEND_STATUS.md](server/docs/BACKEND_STATUS.md#setup-for-teammates). It needs PostgreSQL with pgvector (for example the `pgvector/pgvector:pg17` Docker image) and a Sarvam AI key.
+2. In the main folder, create `.env.local` with the computer's Wi-Fi address:
+
+   ```
+   EXPO_PUBLIC_API_URL=http://192.168.1.20:3000/api/v1
+   ```
+
+3. Start the app again with `npx expo start --clear`. The demo accounts are in [server/docs/API_REFERENCE.md](server/docs/API_REFERENCE.md#demo-accounts).
+
+Notes, questions and recordings are sent to Sarvam AI, so use made-up patients only.
+
+#### First contact
+
+An administrator sets each patient's first contact (`PUT /patients/{patientId}/contact`, in the Postman collection). When a nurse adds a new visitor, that contact gets an email with a one-use link and answers Yes or No. The nurse can also call them and record the answer, and always checks photo ID.
+
+To send emails, fill in `MAIL_USER`, `MAIL_APP_PASSWORD` and `PUBLIC_URL` in `server/.env`. With a computer's Wi-Fi address in `PUBLIC_URL`, the link opens only on that Wi-Fi.
+
+### On its own
 
 To sign in, tap **Fill in demo details**, or use one of these with the password `aaram-demo`:
 
@@ -64,6 +88,8 @@ npx eas-cli@latest build --platform android --profile preview
 | `src/data/` | Types, synthetic seed data and sample transcripts |
 | `src/lib/` | Note parser, handover logic, formatting, and their tests |
 | `src/store/` | In-memory state (Zustand) |
+| `src/api/` | Connection to the server |
+| `server/` | The API, database migrations, AI features and their documents |
 | `src/theme/` | Colours, type, spacing and motion values |
 
 [FRONTEND.md](FRONTEND.md) is the full design and behaviour spec.

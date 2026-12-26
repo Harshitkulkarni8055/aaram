@@ -50,6 +50,15 @@ export type Visitor = {
   promptLanguage: Language; // what the patient hears the reminder in
 };
 
+// Only from the server: who to call first, and whether they know each visitor.
+export type FirstContact = { name: string; relationship: string; email: string; phone: string; updatedAt: string };
+export type VisitorCheck = {
+  id: string; patientId: string; name: string; relationship: string; addedAt: number;
+  status: 'not_checked' | 'waiting' | 'approved' | 'refused';
+  contactName: string; checkedAt: number | null; calledBy: string | null; // null: answered by email
+  emailSent: boolean; expiresAt: number | null;
+};
+
 export type AuditEntry = {
   id: string; timestamp: number; actorId: string;
   action: 'create' | 'edit' | 'confirm' | 'reject' | 'acknowledge' | 'undo' | 'sync' | 'withdraw';

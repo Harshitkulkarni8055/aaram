@@ -32,6 +32,7 @@ export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as NotebookPen } from 'lucide-react-native/icons/notebook-pen';
 export { default as Pause } from 'lucide-react-native/icons/pause';
 export { default as Pencil } from 'lucide-react-native/icons/pencil';
+export { default as Phone } from 'lucide-react-native/icons/phone';
 export { default as Pill } from 'lucide-react-native/icons/pill';
 export { default as Play } from 'lucide-react-native/icons/play';
 export { default as Plus } from 'lucide-react-native/icons/plus';

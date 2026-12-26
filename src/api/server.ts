@@ -2,7 +2,7 @@ import type { Draft, Language, Proposal } from '@/data/types';
 import { useAppStore } from '@/store/useAppStore';
 import { AI_TIMEOUT_MS, api, setToken } from './client';
 import { toAppData, toNote } from './map';
-import type { ApiAnswer, ApiAssignment, ApiFact, ApiHandover, ApiNote, ApiPatient, ApiUser, PatientRecord } from './types';
+import type { ApiAnswer, ApiAssignment, ApiContact, ApiFact, ApiHandover, ApiNote, ApiPatient, ApiUser, ApiVisitor, PatientRecord } from './types';
 
 let user: ApiUser | null = null;
 let language: Language = 'en-IN';
@@ -23,13 +23,15 @@ async function listAll<K extends string, T>(path: string, key: K): Promise<T[]> 
 async function readPatient(patient: ApiPatient): Promise<PatientRecord> {
   const path = `/patients/${patient.id}`;
   const facts = (status: string) => listAll<'card_fields', ApiFact>(`${path}/card-fields?status=${status}`, 'card_fields');
-  const [notes, confirmed, pending, rejected, handovers, { assignments }] = await Promise.all([
+  const [notes, confirmed, pending, rejected, handovers, { assignments }, visitors, { contact }] = await Promise.all([
     listAll<'observations', ApiNote>(`${path}/observations`, 'observations'),
     facts('confirmed'), facts('pending'), facts('rejected'),
     listAll<'handovers', ApiHandover>(`${path}/handovers`, 'handovers'),
     api<{ assignments: ApiAssignment[] }>('GET', `${path}/assignments`),
+    listAll<'visitors', ApiVisitor>(`${path}/visitors`, 'visitors'),
+    api<{ contact: ApiContact | null }>('GET', `${path}/contact`),
   ]);
-  return { patient, notes, facts: [...confirmed, ...pending, ...rejected], handovers, assignments };
+  return { patient, notes, facts: [...confirmed, ...pending, ...rejected], handovers, assignments, visitors, contact };
 }
 
 // Loads everything this nurse may see into the store. An older answer never replaces a newer one.
@@ -60,7 +62,7 @@ export function signOut() {
   if (user) api('POST', '/auth/logout').catch(() => {}); // signs out on this phone even without a connection
   user = null;
   setToken(null);
-  useAppStore.setState({ patients: [], notes: [], handovers: [], draft: null });
+  useAppStore.setState({ patients: [], notes: [], handovers: [], contacts: {}, checks: [], draft: null });
 }
 
 // The caller clears the draft, once its own screen no longer needs it.
@@ -112,3 +114,18 @@ export async function advanceHandover(patientId: string, id: string, step: 'conf
     await refresh().catch(() => {});
   }
 }
+
+// After each of these, reload even on an error: the server may have saved it before the connection was lost.
+async function changeVisitor(path: string, body?: object): Promise<ApiVisitor> {
+  try {
+    return (await api<{ visitor: ApiVisitor }>('POST', path, body)).visitor;
+  } finally {
+    await refresh().catch(() => {});
+  }
+}
+export const addVisitorToCheck = (patientId: string, name: string, relationship: string) =>
+  changeVisitor(`/patients/${patientId}/visitors`, { full_name: name, relationship });
+export const emailContactAgain = (patientId: string, id: string) =>
+  changeVisitor(`/patients/${patientId}/visitors/${id}/check-email`);
+export const recordCall = (patientId: string, id: string, known: boolean, contactUpdatedAt: string) =>
+  changeVisitor(`/patients/${patientId}/visitors/${id}/check-phone`, { known, contact_updated_at: contactUpdatedAt });

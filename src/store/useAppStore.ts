@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { buildSeed } from '@/data/mock';
 import type {
-  AuditEntry, Category, Decision, Draft, Handover, HandoverRequest, Language, Note, Nurse, Patient, Visitor,
+  AuditEntry, Category, Decision, Draft, FirstContact, Handover, HandoverRequest, Language, Note, Nurse, Patient, Visitor, VisitorCheck,
 } from '@/data/types';
 import { canReject, isOpen, moveAssignment, openHandover } from '@/lib/handover';
 import { makeId } from '@/lib/id';
@@ -20,6 +20,7 @@ type OrgData = {
 
 type State = OrgData & {
   orgId: string; currentNurseId: string; offline: boolean; draft: Draft | null;
+  contacts: Record<string, FirstContact>; checks: VisitorCheck[]; // only with the server
 };
 
 type Actions = {
@@ -46,7 +47,7 @@ type Actions = {
 };
 
 const freshState = (orgId: string, currentNurseId: string): State => ({
-  ...buildSeed(Date.now(), orgId), orgId, currentNurseId, offline: false, draft: null,
+  ...buildSeed(Date.now(), orgId), orgId, currentNurseId, offline: false, draft: null, contacts: {}, checks: [],
 });
 
 // The other homes, set aside while someone else is signed in. A backend will replace this.

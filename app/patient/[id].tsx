@@ -10,7 +10,9 @@ import { TimelineTab } from '@/components/patient/TimelineTab';
 import { AskHandover } from '@/components/patient/AskHandover';
 import { PatientHeader } from '@/components/patient/PatientHeader';
 import { Avatar, BrandHeader, InfoNote, NotFound, Press, Screen, underHeader } from '@/components/ui';
+import { FirstContactCard } from '@/components/visitor/FirstContactCard';
 import { PeopleTab } from '@/components/visitor/PeopleTab';
+import { VisitorChecks } from '@/components/visitor/VisitorChecks';
 import { copy } from '@/constants/copy';
 import { firstName } from '@/lib/format';
 import { holderOf } from '@/lib/handover';
@@ -31,7 +33,7 @@ export default function PatientDetail() {
 
   // Everyone in the home can read a record. Only the assigned nurse can change it.
   const assigned = nurse.assignedPatientIds.includes(patient.id);
-  const tabs: PatientTab[] = ['overview', 'timeline', ...(patient.isDementia ? ['people' as const] : []), ...(SERVER ? ['ask' as const] : [])];
+  const tabs: PatientTab[] = ['overview', 'timeline', ...(patient.isDementia || SERVER ? ['people' as const] : []), ...(SERVER ? ['ask' as const] : [])];
   const current = tabs.find((t) => t === tab) ?? 'overview';
   const show = (next: PatientTab) => router.setParams({ tab: next });
 
@@ -60,10 +62,11 @@ export default function PatientDetail() {
           </View>
         )}
         {current === 'overview' ? <PatientHeader patient={patient} canEdit={assigned && !SERVER} /> : null}
+        {current === 'overview' && SERVER ? <FirstContactCard patientId={patient.id} /> : null}
         {current === 'overview' ? <OverviewTab patient={patient} canEdit={assigned} /> : null}
         {current === 'timeline' ? <TimelineTab patient={patient} canEdit={assigned} onOverview={() => show('overview')} /> : null}
         {current === 'ask' ? <AskTab key={patient.id} patient={patient} /> : null}
-        {current === 'people' ? <PeopleTab patient={patient} canEdit={assigned} /> : null}
+        {current === 'people' ? (SERVER ? <VisitorChecks patient={patient} /> : <PeopleTab patient={patient} canEdit={assigned} />) : null}
       </ScrollView>
     </Screen>
   );
