@@ -21,7 +21,7 @@ export default async function setup() {
   const { pool } = await import("../src/db/pool.js");
   const schema = `aaram_test_${randomBytes(6).toString("hex")}`;
   // The queue and migration tests change shared state, so each has its own.
-  const schemas = [schema, `${schema}_jobs`, `${schema}_db`];
+  const schemas = [schema, `${schema}_jobs`, `${schema}_worker`, `${schema}_db`];
   const drop = async () => {
     for (const name of schemas) {
       await pool.query(`DROP SCHEMA IF EXISTS ${name} CASCADE`);

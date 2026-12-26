@@ -3,6 +3,15 @@ import "dotenv/config";
 /** Sends rules and data to the AI and returns its reply. Tests pass a fake. */
 export type Generate = (system: string, user: string) => Promise<string>;
 
+export class CutOffError extends Error {
+  constructor() {
+    super("The AI's reply was cut off");
+  }
+}
+
+export const isAiSetUp = () =>
+  Boolean(process.env.AI_URL && process.env.AI_MODEL && process.env.AI_KEY);
+
 /** Calls Sarvam AI's OpenAI-style API. Set AI_URL, AI_MODEL and AI_KEY in .env. */
 export async function post<T>(
   path: string,
@@ -52,7 +61,7 @@ export const callModel: Generate = async (system, user) => {
     25_000 // plus 5 s to embed a question: 30 s in all
   );
   const choice = reply.choices?.[0];
-  if (choice?.finish_reason === "length") throw new Error("The AI's reply was cut off");
+  if (choice?.finish_reason === "length") throw new CutOffError();
   return choice?.message?.content ?? "";
 };
 
