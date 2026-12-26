@@ -601,7 +601,7 @@ export const advanceHandover = async (
 2. Call `sendNote`.
 3. If `error.status` is `0` or `500`, keep the draft and send **the same object** again later. A new `client_note_id` would create a duplicate.
 4. Show `current_text`. When `revision_number > 0`, label it "Corrected" and offer the history from `getNote`.
-5. Treat `processing_status` as a small hint. Don't wait for `completed`: the automation worker isn't running yet.
+5. Treat `processing_status` as a small hint. Don't wait for `completed`: the worker that processes notes may not be running.
 
 Unsent drafts contain patient information. If you store them on the phone, use encrypted storage and delete them once sent.
 

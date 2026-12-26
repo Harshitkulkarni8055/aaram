@@ -645,14 +645,14 @@ Each observation has a `processing_status` for its **current** version. Correcti
 | `failed` | Gave up after repeated errors. The note itself is safe |
 | `null` | Never queued (some demo notes) |
 
-**The automation worker is a separate component that isn't part of this repository.** Until it runs, notes stay `pending`, so don't make the user wait for `completed`. There is no endpoint to start or retry processing, and no push notification; reload to see changes.
+A separate worker process handles notes. While it isn't running, they stay `pending`, so don't make the user wait for `completed`. There is no endpoint to start or retry processing, and no push notification; reload to see changes.
 
 ## Not available
 
 These don't exist yet. Don't build screens that depend on them:
 
 - file, photo or audio upload, and speech-to-text
-- questions to an assistant (RAG), and search
+- searching notes directly; use the [questions endpoint](#questions) instead
 - refresh tokens, sign-up, password change and reset
 - editing or deleting handovers, visitors or observations
 - editing card fields or adding them by hand

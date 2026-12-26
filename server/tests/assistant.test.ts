@@ -44,7 +44,7 @@ beforeEach(async () => {
     }
     chats += 1;
     const content = JSON.stringify(
-      reply(JSON.parse(init.body).messages[1].content)
+      await reply(JSON.parse(init.body).messages[1].content)
     );
     return Response.json({ choices: [{ message: { content } }] });
   });
@@ -157,10 +157,20 @@ describe("generated handovers", () => {
     expect(confirmed.status).toBe(200);
   });
 
-  it("saves one draft when the same request arrives twice at once", async () => {
+  it.each([
+    ["different", "ab"],
+    ["the same", "aa"],
+  ])("saves one of two requests sent at once when the AI words them %s", async (_name, versions) => {
     await newNote(priya, pid, "Slept.");
     let count = 0;
-    reply = () => ({ text: `Version ${"ab"[count++]}.`, urgent: false });
+    let bothAsked = () => {};
+    const together = new Promise<void>((resolve) => (bothAsked = resolve));
+    reply = async () => {
+      const version = versions[count++];
+      if (count === 2) bothAsked();
+      await together;
+      return { text: `Version ${version}.`, urgent: false };
+    };
     const input = shift();
     const both = await Promise.all([generate(input), generate(input)]);
     expect(both.map((res) => res.status).sort()).toEqual([200, 201]);

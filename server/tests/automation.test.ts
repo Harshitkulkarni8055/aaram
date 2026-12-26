@@ -6,6 +6,7 @@ import {
   completeJob,
   failJob,
   requeueFailedJob,
+  requeueFailedJobs,
   saveGeneratedHandover,
   type ClaimedJob,
 } from "../src/services/automation.service.js";
@@ -128,11 +129,32 @@ describe("claiming", () => {
 });
 
 describe("failure and recovery", () => {
+  it("requeues every failed job at once, and nothing else", async () => {
+    const notes = [await newNote(priya, pid), await newNote(priya, pid)];
+    await newNote(priya, pid);
+    await pool.query(
+      `UPDATE processing_jobs SET status = 'failed', attempts = 3
+       WHERE observation_id = ANY($1)`,
+      [notes]
+    );
+    const failed = await pool.query(
+      "SELECT 1 FROM processing_jobs WHERE status = 'failed'"
+    );
+    expect(await requeueFailedJobs()).toBe(failed.rowCount);
+    expect(await requeueFailedJobs()).toBe(0);
+    const { rows } = await pool.query(
+      `SELECT status, attempts FROM processing_jobs
+       WHERE observation_id = ANY($1)`,
+      [notes]
+    );
+    expect(rows).toEqual(Array(2).fill({ status: "pending", attempts: 0 }));
+  });
+
   it("delays retries, then fails after the last attempt", async () => {
     await newNote(priya, pid);
     for (const [attempt, delay] of [
       [1, 30],
-      [2, 60],
+      [2, 240],
     ] as const) {
       const claim = await claimOne();
       expect(claim.attempt).toBe(attempt);

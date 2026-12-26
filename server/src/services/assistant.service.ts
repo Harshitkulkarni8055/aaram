@@ -5,7 +5,7 @@ import { generateHandover, TooManyNotesError } from "../rag/handover.js";
 import { findByGenerationId } from "../repositories/handover.repository.js";
 import type { AuthUser } from "../types/auth.js";
 import type { Period } from "../validation.js";
-import { saveGeneratedHandover } from "./automation.service.js";
+import { storeGeneratedHandover } from "./automation.service.js";
 import { requireIncomingNurse } from "./handover.service.js";
 import { openPatientScope } from "./patient-scope.service.js";
 
@@ -91,13 +91,12 @@ export async function draftHandover(
   if (!draft) return { created: false, handover: null };
 
   try {
-    const handover = await saveGeneratedHandover({
+    return await storeGeneratedHandover({
       ...draft,
       ...input,
       patient_id: patientId,
       outgoing_nurse_id: user.id,
     });
-    return { created: true, handover };
   } catch (error) {
     // The same request, sent twice at once, saved its own wording first.
     if (error instanceof HttpError && error.status === 409) {
