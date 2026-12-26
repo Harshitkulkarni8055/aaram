@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pool } from "../src/db/pool.js";
+import { embedMissingNotes } from "../src/rag/embed.js";
 import { extractFacts } from "../src/rag/extract.js";
 import { processJobs } from "../src/rag/jobs.js";
 import { CutOffError } from "../src/rag/provider.js";
@@ -7,6 +8,10 @@ import { NURSE, api, newNote, newPatient, tokenFor, type Api } from "./helpers.j
 
 // Its own queue. Set before the first query, which is when pg reads it.
 process.env.PGOPTIONS += "_worker";
+
+const { rowCount: hasVector } = await pool.query(
+  "SELECT 1 FROM pg_extension WHERE extname = 'vector'"
+);
 
 let admin: Api;
 let priya: Api;
@@ -86,6 +91,37 @@ describe("extractFacts", () => {
     ).toEqual(["medication_insulin"]);
   });
 
+  it("refuses a medicine whose quote leaves out the dose", async () => {
+    const insulin = (value: string, quote: string) => fact("medical_flag", "medication_insulin", value, quote);
+    const kept = ["medication_insulin"];
+    const dose = "Slept well. Insulin 10 units at night. Walks slowly.";
+    expect(await keep(dose, insulin("Takes insulin", "Insulin"))).toEqual([]);
+    expect(await keep(dose, insulin("Takes insulin", "well. Insulin"))).toEqual([]);
+    expect(await keep("इंसुलिन १० यूनिट।", insulin("Takes insulin", "इंसुलिन"))).toEqual([]);
+    expect(await keep(dose, insulin("10 units at night", "Insulin 10 units at night"))).toEqual(kept);
+    // Another sentence's number is not this medicine's dose.
+    expect(await keep("Takes insulin. Room 104.", insulin("Takes insulin", "Takes insulin"))).toEqual(kept);
+    expect(await keep("Takes insulin\nRoom 104", insulin("Takes insulin", "Takes insulin"))).toEqual(kept);
+  });
+
+  it("refuses a quote that cuts a number short", async () => {
+    const insulin = (value: string, quote: string) => fact("medical_flag", "medication_insulin", value, quote);
+    for (const [note, value, quote] of [
+      ["Insulin 10 units at night.", "1 unit", "Insulin 1"],
+      ["Insulin 10 units at night.", "0 units at night", "0 units at night"],
+      ["Insulin 2.5 units.", "2 units", "Insulin 2"],
+      ["Insulin 2.5 units.", "5 units", "5 units"],
+      ["Insulin 10-12 units.", "10 units", "Insulin 10"],
+      ["इंसुलिन १० यूनिट", "1 unit", "इंसुलिन १"],
+    ]) {
+      expect(await keep(note, insulin(value, quote)), quote).toEqual([]);
+    }
+    // A whole match later in the note counts.
+    expect(await keep("Insulin 10 at night, insulin 1 at noon.", insulin("1", "nsulin 1"))).toEqual([
+      "medication_insulin",
+    ]);
+  });
+
   it("reads a note in halves when the reply is cut off", async () => {
     const { candidates } = await extractFacts("Likes tea. Likes milk. Likes eggs.", async (_rules, user) => {
       const note = noteIn(user);
@@ -144,6 +180,7 @@ describe("processJobs", () => {
     await processJobs(reply);
     expect((await jobOf(note)).status).toBe("completed");
     expect(await factsOf(note)).toHaveLength(1);
+    expect(console.error).toHaveBeenLastCalledWith(expect.stringMatching(/^Job \S+: 1 suggested facts dropped$/));
   });
 
   it("fails rather than finishes when every fact was refused", async () => {
@@ -153,5 +190,33 @@ describe("processJobs", () => {
       await makeDue();
     }
     expect((await jobOf(note)).status).toBe("failed");
+  });
+});
+
+describe.skipIf(!hasVector)("embedMissingNotes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it("throws when the only notes left cannot be embedded, so the worker waits", async () => {
+    for (const name of ["AI_URL", "AI_MODEL", "AI_KEY"]) vi.stubEnv(name, "http://ai.test");
+    const service = vi.fn(async (_url: string, init: RequestInit) => {
+      const input: string[] = JSON.parse(init.body as string).input;
+      if (input.some((text) => text.includes("Unreadable"))) return new Response("", { status: 400 });
+      return Response.json({
+        data: input.map((_, index) => ({ index, embedding: Array(768).fill(1) })),
+      });
+    });
+    vi.stubGlobal("fetch", service);
+    await embedMissingNotes(); // notes from earlier tests
+    expect(await embedMissingNotes()).toBe(0);
+
+    await newNote(priya, pid, "Unreadable.");
+    await newNote(priya, pid, "Likes tea.");
+    expect(await embedMissingNotes()).toBe(1);
+    service.mockClear();
+    await expect(embedMissingNotes()).rejects.toThrow(/could not be embedded/);
+    expect(service).toHaveBeenCalledTimes(2);
   });
 });

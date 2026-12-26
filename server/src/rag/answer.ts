@@ -21,6 +21,10 @@ const REFUSAL: Answer = {
   conflicts: [],
 };
 
+/** Indian time, so that "tonight" in a note from 1 am gets the right date. */
+const localTime = (date: Date) =>
+  `${new Date(date.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 19)}+05:30`;
+
 const RULES = `You help nurses in an old age home by answering questions about one patient.
 Rules:
 - Use only the notes given to you. Never add medical knowledge, guesses or advice.
@@ -64,7 +68,7 @@ export async function answerQuestion(
     sourceId: shortId(e.sourceId),
     category: e.category,
     text: e.text,
-    recordedAt: e.recordedAt,
+    recordedAt: localTime(e.recordedAt),
     ...(e.rejected.length > 0 && { rejected: e.rejected }),
   }));
 

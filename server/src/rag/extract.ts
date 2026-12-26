@@ -51,7 +51,27 @@ const replySchema = z.object({
     .max(50),
 });
 
+const SENTENCE_END = /(?<=[.!?।])\s+|\n+/;
 const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** Whether the note has these words, without cutting a number short: "Insulin 1" is not in "Insulin 10". */
+function isQuoted(quote: string, note: string): boolean {
+  const numbers = [...note.matchAll(/\p{Nd}+(?:[.,:/–-]\p{Nd}+)*/gu)];
+  const cutsNumber = (at: number) =>
+    numbers.some((n) => at > n.index && at < n.index + n[0].length);
+  for (let at = note.indexOf(quote); at !== -1; at = note.indexOf(quote, at + 1)) {
+    if (!cutsNumber(at) && !cutsNumber(at + quote.length)) return true;
+  }
+  return false;
+}
+
+/** Whether the quote has no number although its sentence does: a dose may be missing. */
+function leavesOutNumber(quote: string, note: string): boolean {
+  if (numbersIn(quote).length > 0) return false;
+  const sentences = note.split(SENTENCE_END).map(collapse).filter((s) => s.includes(quote));
+  // A quote that runs over several sentences is checked against the whole note.
+  return numbersIn(sentences.join(" ") || note).length > 0;
+}
 
 function toCandidate(
   fact: z.infer<typeof replySchema>["facts"][number],
@@ -65,12 +85,17 @@ function toCandidate(
     /^[a-z][a-z0-9_]{0,62}[a-z0-9]$/.test(fact.key) &&
     KEYS[type].some((key) => (key.endsWith("_") ? fact.key.startsWith(key) : fact.key === key));
   if (!known || !value || value.length > 500) return undefined;
-  if (!quote || quote.length > 2_000 || !collapse(note).includes(quote)) return undefined;
+  if (!quote || quote.length > 2_000 || !isQuoted(quote, collapse(note))) return undefined;
 
   // No invented numbers, and a medicine keeps every number in its quote, such as the dose.
   const quoted = numbersIn(quote);
   if (!numbersIn(value).every((n) => quoted.includes(n))) return undefined;
-  if (fact.key.startsWith("medication_") && !sameNumbers(value, quote)) return undefined;
+  if (
+    fact.key.startsWith("medication_") &&
+    (!sameNumbers(value, quote) || leavesOutNumber(quote, note))
+  ) {
+    return undefined;
+  }
 
   return { field_type: type, field_key: fact.key, field_value: value, source_excerpt: quote };
 }
@@ -90,7 +115,7 @@ export async function extractFacts(
   try {
     raw = await generate(RULES, JSON.stringify({ note }));
   } catch (error) {
-    const sentences = note.split(/(?<=[.!?।\n])\s+/).filter((part) => part.trim());
+    const sentences = note.split(SENTENCE_END).filter((part) => part.trim());
     if (!(error instanceof CutOffError) || sentences.length < 2) throw error;
     // Too much for one reply, so read each half on its own.
     const middle = Math.ceil(sentences.length / 2);

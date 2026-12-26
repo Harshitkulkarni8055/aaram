@@ -38,7 +38,8 @@ async function embedAndSave(notes: Note[]): Promise<void> {
 
 /**
  * Embeds every current note version that has no vector yet, for all patients.
- * A note that fails is skipped until the next call. Throws if a whole batch fails.
+ * A note that fails is skipped until the next call. Throws if a whole batch fails, or if
+ * notes failed and none were embedded, so the caller waits before trying again.
  */
 export async function embedMissingNotes(): Promise<number> {
   const failed = new Set<string>();
@@ -47,7 +48,10 @@ export async function embedMissingNotes(): Promise<number> {
     // shortcut: 100 failing notes would hide older ones; then listNotesToEmbed needs an offset.
     const waiting = await listNotesToEmbed(EMBED_MODEL, 100);
     const notes = waiting.filter((n) => !failed.has(n.observation_id)).slice(0, 20);
-    if (notes.length === 0) return done;
+    if (notes.length === 0) {
+      if (failed.size > 0 && done === 0) throw new Error("Notes could not be embedded");
+      return done;
+    }
     try {
       await embedAndSave(notes);
       done += notes.length;
