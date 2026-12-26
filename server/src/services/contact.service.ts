@@ -2,6 +2,7 @@ import { pool } from "../db/pool.js";
 import { withTransaction } from "../db/transaction.js";
 import { recordAudit } from "../repositories/audit.repository.js";
 import * as contacts from "../repositories/contact.repository.js";
+import { lockPatient } from "../repositories/patient.repository.js";
 import { cancelLinks } from "../repositories/visitor-check.repository.js";
 import type { AuthUser } from "../types/auth.js";
 
@@ -14,6 +15,7 @@ export async function setContact(
   input: contacts.ContactFields
 ) {
   return withTransaction(async (db) => {
+    await lockPatient(db, patientId);
     const before = await contacts.findContact(db, patientId);
     const contact = await contacts.saveContact(db, patientId, user.id, input);
     await cancelLinks(db, patientId);

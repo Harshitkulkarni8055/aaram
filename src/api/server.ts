@@ -127,5 +127,5 @@ export const addVisitorToCheck = (patientId: string, name: string, relationship:
   changeVisitor(`/patients/${patientId}/visitors`, { full_name: name, relationship });
 export const emailContactAgain = (patientId: string, id: string) =>
   changeVisitor(`/patients/${patientId}/visitors/${id}/check-email`);
-export const recordCall = (patientId: string, id: string, known: boolean) =>
-  changeVisitor(`/patients/${patientId}/visitors/${id}/check-phone`, { known });
+export const recordCall = (patientId: string, id: string, known: boolean, contactUpdatedAt: string) =>
+  changeVisitor(`/patients/${patientId}/visitors/${id}/check-phone`, { known, contact_updated_at: contactUpdatedAt });

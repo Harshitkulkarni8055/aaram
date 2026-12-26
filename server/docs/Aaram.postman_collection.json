@@ -1193,7 +1193,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"known\": true\n}",
+              "raw": "{\n  \"known\": true,\n  \"contact_updated_at\": \"2026-01-05T09:30:39.567Z\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

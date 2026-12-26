@@ -36,6 +36,7 @@ const add = async (full_name = "Ravi Kumar") =>
   (await priya.post(`/patients/${pid}/visitors`, { full_name, relationship: "Nephew" })).body.visitor;
 const read = async () => (await priya.get(`/patients/${pid}/visitors`)).body.visitors[0];
 const link = (call = 0) => /\/visitor-check\/[\w-]+/.exec(mail.mock.calls[call]![2])![0];
+const seen = async () => ({ contact_updated_at: (await priya.get(`/patients/${pid}/contact`)).body.contact.updated_at });
 const answer = (path: string, value: string) => request(app).post(path).type("form").send({ answer: value });
 
 it("lets a nurse read the first contact, but only an administrator change it", async () => {
@@ -92,6 +93,8 @@ it("keeps the visitor when the email fails, and replaces the link on resend", as
   const visitor = await add();
   expect(visitor).toMatchObject({ check_status: "waiting", check_email_sent_at: null });
   const path = `/patients/${pid}/visitors/${visitor.id}/check-email`;
+  expect((await priya.post(path)).status).toBe(409); // could still be sending
+  await pool.query("UPDATE visitors SET check_expires_at = NOW() + INTERVAL '23 hours' WHERE id = $1", [visitor.id]);
   const again = await priya.post(path);
   expect(again.body.visitor.check_email_sent_at).not.toBeNull();
   expect((await priya.post(path)).status).toBe(409); // just sent
@@ -103,10 +106,13 @@ it("keeps the visitor when the email fails, and replaces the link on resend", as
 it("records an answer given by phone with the nurse's name", async () => {
   const visitor = await add();
   const path = `/patients/${pid}/visitors/${visitor.id}/check-phone`;
-  expect((await priya.post(path, {})).status).toBe(400);
-  const res = await priya.post(path, { known: true });
+  expect((await priya.post(path, { known: true })).status).toBe(400);
+  const old = await seen();
+  await admin.put(`/patients/${pid}/contact`, CONTACT);
+  expect((await priya.post(path, { known: true, ...old })).status).toBe(409);
+  const res = await priya.post(path, { known: true, ...(await seen()) });
   expect(res.body.visitor).toMatchObject({ check_status: "approved", check_method: "phone", checked_by_name: "Priya Reddy" });
-  expect((await priya.post(path, { known: false })).status).toBe(409);
+  expect((await priya.post(path, { known: false, ...(await seen()) })).status).toBe(409);
   expect((await answer(link(), "no")).status).toBe(410);
 });
 
@@ -117,6 +123,40 @@ it("stops old links when the contact changes", async () => {
   expect(await read()).toMatchObject({ check_status: "waiting", check_email_sent_at: null });
 });
 
+it("cancels the link of a visitor added while the contact changes", async () => {
+  // Holds the patient until both requests are waiting, the visitor first.
+  const client = await pool.connect();
+  const waiting = async (n: number) => {
+    await vi.waitFor(async () => {
+      const { rows } = await pool.query(
+        `SELECT COUNT(*)::int AS n FROM pg_stat_activity
+         WHERE $1 = ANY (pg_blocking_pids(pid)) OR (wait_event_type = 'Lock' AND datname = current_database() AND query LIKE '%FROM patients%')`,
+        [(await client.query("SELECT pg_backend_pid() AS pid")).rows[0].pid]
+      );
+      expect(rows[0].n).toBeGreaterThanOrEqual(n);
+    }, 5_000);
+  };
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT 1 FROM patients WHERE id = $1 FOR UPDATE", [pid]);
+    const adding = add().then((v) => v);
+    await waiting(1);
+    const changing = admin.put(`/patients/${pid}/contact`, { ...CONTACT, email: "new@example.com" }).then((r) => r);
+    await waiting(2);
+    await client.query("COMMIT");
+    await Promise.all([adding, changing]);
+  } finally {
+    client.release();
+  }
+  expect((await answer(link(), "yes")).status).toBe(410);
+  expect((await read()).check_status).toBe("waiting");
+});
+
+it("keeps line breaks in a name out of the email", async () => {
+  await add("Ravi\n\nOpen http://evil.test");
+  expect(mail.mock.calls[0]![2]).toContain("Name: Ravi Open http://evil.test\n");
+});
+
 it("sends nothing without a first contact, and keeps patients apart", async () => {
   const visitor = await add();
   const other = await newPatient(admin, NURSE.priya);
@@ -125,7 +165,7 @@ it("sends nothing without a first contact, and keeps patients apart", async () =
   expect(mail).toHaveBeenCalledTimes(1);
   const base = `/patients/${other}/visitors`;
   expect((await priya.post(`${base}/${made.body.visitor.id}/check-email`)).status).toBe(409);
-  expect((await priya.post(`${base}/${visitor.id}/check-phone`, { known: true })).status).toBe(404);
+  expect((await priya.post(`${base}/${visitor.id}/check-phone`, { known: true, ...(await seen()) })).status).toBe(404);
 });
 
 it("shows a visitor's name as text, never as HTML", async () => {

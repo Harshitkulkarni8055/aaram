@@ -52,8 +52,10 @@ export async function lockVisitor(db: Db, patientId: string, visitorId: string) 
     just_sent: boolean;
   }>(
     `SELECT full_name, relationship, check_status,
+       -- The second part covers an email that is still being sent.
        COALESCE(check_email_sent_at > NOW() - INTERVAL '1 minute', FALSE)
-         AS just_sent
+         OR COALESCE(check_expires_at > NOW() + INTERVAL '23 hours 59 minutes 45 seconds'
+           AND check_email_sent_at IS NULL, FALSE) AS just_sent
      FROM visitors WHERE id = $1 AND patient_id = $2 FOR UPDATE`,
     [visitorId, patientId]
   );

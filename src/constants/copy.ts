@@ -266,6 +266,8 @@ export const copy = {
     status: { not_checked: 'Not checked', waiting: 'Waiting for an answer', approved: 'Approved', refused: 'Not recognised' },
     asked: (name: string) => `${name} was asked by email.`,
     notSent: 'The email was not sent. Call the first contact, or send it again.',
+    unsent: 'No email has been confirmed as sent yet. Wait a moment, or call the first contact.',
+    maybeSaved: 'The connection was lost. This visitor may already be saved, so check the list before you add them again.',
     expired: 'The link in the email has expired. Call the first contact, or send it again.',
     byEmail: (name: string, time: string) => `${name} answered by email, ${time}`,
     byPhone: (name: string, nurse: string, time: string) => `${name} answered by phone. Recorded by ${nurse}, ${time}`,

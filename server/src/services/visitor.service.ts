@@ -2,6 +2,7 @@ import { pool } from "../db/pool.js";
 import { withTransaction } from "../db/transaction.js";
 import { recordAudit } from "../repositories/audit.repository.js";
 import { findContact } from "../repositories/contact.repository.js";
+import { lockPatient } from "../repositories/patient.repository.js";
 import * as visitors from "../repositories/visitor.repository.js";
 import type { AuthUser } from "../types/auth.js";
 import type { Page } from "../validation.js";
@@ -18,6 +19,8 @@ export async function createVisitor(
   input: visitors.NewVisitor
 ) {
   const { id, request } = await withTransaction(async (db) => {
+    // Before reading the contact, so a change of contact cannot miss a link made at the same moment.
+    await lockPatient(db, patientId);
     const visitor = await visitors.insertVisitor(db, patientId, user.id, input);
     await recordAudit(db, {
       actorId: user.id,

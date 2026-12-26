@@ -794,9 +794,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [known]
+              required: [known, contact_updated_at]
               properties:
                 known: { type: boolean }
+                contact_updated_at:
+                  $ref: "#/components/schemas/Timestamp"
+                  description: updated_at of the contact who was called; 409 if it has changed
       responses:
         "200":
           description: Saved

@@ -680,9 +680,9 @@ An approval means the contact knows that name. It does not prove who is at the d
 | Request | Body | Result |
 |---|---|---|
 | `POST /patients/{patientId}/visitors/{visitorId}/check-email` | None | Sends a new link; the earlier one stops working |
-| `POST /patients/{patientId}/visitors/{visitorId}/check-phone` | `{ "known": true }` | Records what the contact said on the phone |
+| `POST /patients/{patientId}/visitors/{visitorId}/check-phone` | `{ "known": true, "contact_updated_at": "..." }` | Records what the contact said on the phone. Send the `updated_at` of the contact who was called |
 
-Both return `{ "visitor": { ... } }`, and `409` if the contact has already answered, there is no first contact, or an email was sent less than a minute ago.
+Both return `{ "visitor": { ... } }`, and `409` if the contact has already answered, there is no first contact, the contact has changed, or an email was sent less than a minute ago.
 
 ### GET, PUT /patients/{patientId}/contact
 

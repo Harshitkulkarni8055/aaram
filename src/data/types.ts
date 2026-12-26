@@ -51,7 +51,7 @@ export type Visitor = {
 };
 
 // Only from the server: who to call first, and whether they know each visitor.
-export type FirstContact = { name: string; relationship: string; email: string; phone: string };
+export type FirstContact = { name: string; relationship: string; email: string; phone: string; updatedAt: string };
 export type VisitorCheck = {
   id: string; patientId: string; name: string; relationship: string; addedAt: number;
   status: 'not_checked' | 'waiting' | 'approved' | 'refused';

@@ -37,7 +37,7 @@ export type ApiAnswer = {
   conflicts: { texts: string[] }[];
 };
 
-export type ApiContact = { full_name: string; relationship: string; email: string; phone: string };
+export type ApiContact = { full_name: string; relationship: string; email: string; phone: string; updated_at: string };
 
 export type ApiVisitor = {
   id: string; patient_id: string; full_name: string; relationship: string | null; visited_at: string;

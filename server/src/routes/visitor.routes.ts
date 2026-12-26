@@ -49,6 +49,12 @@ visitorRouter.post("/", async (req: AuthenticatedRequest, res) => {
   });
 });
 
+// updated_at of the contact on the nurse's screen, so an answer is never saved under another name.
+const phoneSchema = z.object({
+  known: z.boolean(),
+  contact_updated_at: timestamp(),
+});
+
 const visitorParams = patientParams.extend({ visitorId: id });
 
 visitorRouter.post("/:visitorId/check-email", async (req: AuthenticatedRequest, res) => {
@@ -61,8 +67,8 @@ visitorRouter.post("/:visitorId/check-email", async (req: AuthenticatedRequest, 
 
 visitorRouter.post("/:visitorId/check-phone", async (req: AuthenticatedRequest, res) => {
   const { patientId, visitorId } = parse(visitorParams, req.params);
-  const { known } = parse(z.object({ known: z.boolean() }), req.body);
+  const input = parse(phoneSchema, req.body);
   res.json({
-    visitor: await recordPhoneCheck(req.user!, patientId, visitorId, known),
+    visitor: await recordPhoneCheck(req.user!, patientId, visitorId, input),
   });
 });

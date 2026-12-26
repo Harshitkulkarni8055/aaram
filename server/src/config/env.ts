@@ -40,8 +40,10 @@ const envSchema = z.object({
 
   // Where a first contact's phone can reach this server, for the link in the email.
   PUBLIC_URL: z
-    .url({ protocol: /^https?$/ })
-    .default("http://localhost:3000")
+    .string()
+    .default("")
+    .transform((url) => url || "http://localhost:3000")
+    .pipe(z.url({ protocol: /^https?$/ }))
     .transform((url) => url.replace(/\/+$/, "")),
   MAIL_USER: z.string().default(""),
   MAIL_APP_PASSWORD: z.string().default(""),

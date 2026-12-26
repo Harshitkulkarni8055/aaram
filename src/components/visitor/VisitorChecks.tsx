@@ -5,10 +5,10 @@ import { errorMessage } from '@/api/client';
 import { emailContactAgain, recordCall } from '@/api/server';
 import { Plus, UsersRound } from '@/components/icons';
 import {
-  AppText, BottomSheet, Card, EmptyState, InfoNote, PrimaryButton, SecondaryButton, SectionTitle, StatusPill, TextButton,
+  AppText, BottomSheet, Card, EmptyState, InfoNote, PrimaryButton, SecondaryButton, SectionTitle, StatusPill,
 } from '@/components/ui';
 import { copy } from '@/constants/copy';
-import type { Patient, VisitorCheck } from '@/data/types';
+import type { FirstContact, Patient, VisitorCheck } from '@/data/types';
 import { formatStampInline } from '@/lib/format';
 import { useAppStore } from '@/store/useAppStore';
 import { showToast } from '@/store/useToast';
@@ -21,7 +21,7 @@ const pill = { not_checked: 'pending', waiting: 'pending', approved: 'confirmed'
 function detail(v: VisitorCheck): string {
   if (v.status === 'not_checked') return '';
   if (v.status === 'waiting') {
-    if (!v.emailSent) return t.notSent;
+    if (!v.emailSent) return t.unsent;
     return v.expiresAt !== null && v.expiresAt <= Date.now() ? t.expired : t.asked(v.contactName);
   }
   const time = formatStampInline(v.checkedAt ?? v.addedAt);
@@ -33,7 +33,7 @@ export function VisitorChecks({ patient }: { patient: Patient }) {
   const router = useRouter();
   const checks = useAppStore((s) => s.checks);
   const contact = useAppStore((s) => s.contacts[patient.id]);
-  const [calling, setCalling] = useState<VisitorCheck | null>(null);
+  const [calling, setCalling] = useState<{ visitor: VisitorCheck; contact: FirstContact } | null>(null);
   const [busy, setBusy] = useState(false);
   const mine = useMemo(() => checks.filter((v) => v.patientId === patient.id), [checks, patient.id]);
 
@@ -50,9 +50,9 @@ export function VisitorChecks({ patient }: { patient: Patient }) {
   const resend = (v: VisitorCheck) => run(async () =>
     ((await emailContactAgain(patient.id, v.id)).check_email_sent_at ? t.resent : t.notSent));
   const answer = (known: boolean) => {
-    const visitor = calling;
+    const call = calling; // the contact who was on the screen, even if it has just changed
     setCalling(null);
-    if (visitor) run(async () => { await recordCall(patient.id, visitor.id, known); return t.recorded; });
+    if (call) run(async () => { await recordCall(patient.id, call.visitor.id, known, call.contact.updatedAt); return t.recorded; });
   };
 
   return (
@@ -73,8 +73,8 @@ export function VisitorChecks({ patient }: { patient: Patient }) {
             {v.status === 'refused' ? <AppText tone="critical">{t.stop}</AppText> : null}
             {open && contact ? (
               <>
-                <SecondaryButton label={t.phone} a11yLabel={`${t.phone}, ${v.name}`} disabled={busy} onPress={() => setCalling(v)} />
-                <TextButton label={t.resend} a11yLabel={`${t.resend}, ${v.name}`} onPress={() => resend(v)} />
+                <SecondaryButton label={t.phone} a11yLabel={`${t.phone}, ${v.name}`} disabled={busy} onPress={() => setCalling({ visitor: v, contact })} />
+                <SecondaryButton label={t.resend} a11yLabel={`${t.resend}, ${v.name}`} disabled={busy} onPress={() => resend(v)} />
               </>
             ) : null}
           </Card>
@@ -82,7 +82,7 @@ export function VisitorChecks({ patient }: { patient: Patient }) {
       })}
       <BottomSheet
         visible={!!calling}
-        title={calling && contact ? t.ask(contact.name, calling.name) : ''}
+        title={calling ? t.ask(calling.contact.name, calling.visitor.name) : ''}
         onClose={() => setCalling(null)}
         footer={(
           <>
@@ -91,7 +91,7 @@ export function VisitorChecks({ patient }: { patient: Patient }) {
           </>
         )}
       >
-        {contact ? <AppText variant="heading">{contact.phone}</AppText> : null}
+        {calling ? <AppText variant="heading">{calling.contact.phone}</AppText> : null}
         <AppText>{t.askHelp}</AppText>
       </BottomSheet>
     </View>

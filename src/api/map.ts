@@ -65,7 +65,7 @@ function toHandover(h: ApiHandover, userId: string): Handover[] {
   }];
 }
 
-const toContact = (c: ApiContact): FirstContact => ({ name: c.full_name, relationship: c.relationship, email: c.email, phone: c.phone });
+const toContact = (c: ApiContact): FirstContact => ({ name: c.full_name, relationship: c.relationship, email: c.email, phone: c.phone, updatedAt: c.updated_at });
 
 const toCheck = (v: ApiVisitor): VisitorCheck => ({
   id: v.id, patientId: v.patient_id, name: v.full_name, relationship: v.relationship ?? '', addedAt: at(v.visited_at),

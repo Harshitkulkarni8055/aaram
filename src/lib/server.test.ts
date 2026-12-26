@@ -38,7 +38,7 @@ describe('server data', () => {
 
   it('shows who to call first, and whether they know a visitor', () => {
     const { contacts, checks } = load({
-      contact: { full_name: 'Suresh Devi', relationship: 'Son', email: 'suresh@example.com', phone: '+91 98765 43210' },
+      contact: { full_name: 'Suresh Devi', relationship: 'Son', email: 'suresh@example.com', phone: '+91 98765 43210', updated_at: '2026-01-05T10:00:00.000Z' },
       visitors: [{
         id: 'v1', patient_id: 'p1', full_name: 'Ravi Kumar', relationship: null, visited_at: '2026-01-05T10:00:00.000Z', check_status: 'waiting',
         check_method: null, check_contact_name: 'Suresh Devi', checked_by_name: null, checked_at: null, check_email_sent_at: null, check_expires_at: null,
