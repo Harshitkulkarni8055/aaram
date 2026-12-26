@@ -25,9 +25,9 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 
 ### Passed
 
-**With the RAG code and its routes**, on Node.js 26.15.1 and PostgreSQL 19 without pgvector: type checking and the build passed, and `npm test` passed 266 tests. The 7 vector tests were skipped. These tests use a fake AI.
+**With the RAG code and its routes**, on Node.js 26.15.1 and PostgreSQL 19 without pgvector: type checking and the build passed, and `npm test` passed 268 tests. The 7 vector tests were skipped. These tests use a fake AI.
 
-The RAG developer reports that the 238 earlier backend tests and 16 new ones pass on `pgvector/pgvector:pg17`, with none skipped.
+The RAG developer reports testing the routes on `pgvector/pgvector:pg17` with the real AI: all 273 tests passed with none skipped, and questions and handover drafts worked. That was before the last small fixes to retries and repeated requests.
 
 **Before the RAG code**, with migration 007, on Node.js 26.15.1:
 
@@ -63,7 +63,6 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 
 ### Not tested
 
-- The question and handover generation routes with the real AI. The RAG developer has tested the functions behind them
 - The setup steps from start to finish on a teammate's computer
 - PostgreSQL versions other than 16, 17 and 19, and operating systems other than Windows
 - The Expo app on a phone or emulator
@@ -203,7 +202,7 @@ After pulling changes, run `npm install` and `npm run migrate`. Never edit a mig
 |---|---|
 | Expo app | Ready to start. The client code in [FRONTEND_INTEGRATION.md](FRONTEND_INTEGRATION.md) was run against the server before this review, but never on a phone |
 | Postman | Ready. Every request was run before this review |
-| Automation worker | Interfaces ready and tested, but **provisional** until the teammate agrees. No worker exists, so notes stay `pending` |
+| Automation worker | Interfaces agreed and tested. The RAG developer has built the worker, but it isn't merged yet, so notes stay `pending` |
 | RAG assistant | Question and handover routes are built. They need `AI_URL`, `AI_MODEL` and `AI_KEY` in `.env`; without them they return `503` |
 
 ## Remaining tasks
@@ -211,10 +210,10 @@ After pulling changes, run `npm install` and `npm run migrate`. Never edit a mig
 1. Update Node.js to 24.24.0 or later on every teammate's computer.
 2. Create `aaram_test` on every teammate's computer.
 3. Review and merge the `feature/backend` branch.
-4. Agree the automation contract: where the worker runs, the `field_key` names, and what starts a handover draft.
+4. Merge the `feature/rag-routes` branch.
 5. Decide whether notes may be sent to an outside AI provider. Use synthetic data until then.
 6. Move to a PostgreSQL server with pgvector and enable the extension.
-7. Build the worker. Until then, new notes get no suggested facts or embeddings.
+7. Review and merge the worker. Until then, new notes get no suggested facts or embeddings.
 8. Test the Expo app on a real phone over the local network.
 9. Decide whether file upload is needed for the demo.
 10. Rehearse the demo on the computer that will be used, with free disk space and memory.

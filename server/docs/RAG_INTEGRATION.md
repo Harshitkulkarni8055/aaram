@@ -227,11 +227,12 @@ Triggers reject:
 |---|---|
 | Lease | 10 minutes from the claim, not renewable |
 | Attempts | 3; counted when the job is claimed |
-| Retry delay | 30 s, then 60 s, doubling up to 1 hour |
+| Retry delay | 30 s, then 4 minutes; never more than 1 hour |
 | Order | Oldest `available_at` first |
 
 - **Concurrency:** claims use `FOR UPDATE SKIP LOCKED`, so any number of workers can claim at once without sharing a job.
 - **Abandoned jobs:** there is no separate recovery process. Each `claimJobs` call also picks up jobs with an expired lease and fails those that have used every attempt. If no worker is running, nothing is recovered until one starts.
+- **Long outages:** a job fails for good after about 5 minutes of errors. Once the AI works again, call `requeueFailedJobs()`. It also retries jobs that failed with `retryable: false`.
 - **Lost leases:** each claim gets a new `lease_token`. A slow worker whose job was reclaimed gets a 409 and can store nothing.
 - **Deduplication:** each version of a note has at most one job per `job_type`.
 - **Claim only what you can finish** in 10 minutes; use a small `limit`.
@@ -333,6 +334,7 @@ failJob(
   failure: { message: string; retryable?: boolean } // retryable defaults to true
 ): Promise<"pending" | "failed">;
 requeueFailedJob(jobId: string): Promise<boolean>;
+requeueFailedJobs(): Promise<number>; // all of them, after an outage
 saveGeneratedHandover(input: unknown): Promise<Handover>;
 
 // Embeddings: trusted code, from src/services/embedding.service.ts
@@ -545,7 +547,7 @@ Record a failure (`$1` = job, `$2` = lease token, `$3` = message). No returned r
 UPDATE processing_jobs
 SET status = CASE WHEN attempts < max_attempts THEN 'pending' ELSE 'failed' END,
     available_at = NOW()
-      + INTERVAL '30 seconds' * LEAST(120, POWER(2, attempts - 1)),
+      + INTERVAL '30 seconds' * LEAST(120, POWER(8, attempts - 1)),
     error_message = $3, lease_token = NULL, lease_expires_at = NULL
 WHERE id = $1 AND lease_token = $2 AND status = 'processing'
 RETURNING status;

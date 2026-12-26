@@ -120,13 +120,22 @@ export async function recordFailure(
      SET status = CASE WHEN $4 AND attempts < max_attempts
            THEN 'pending' ELSE 'failed' END,
          available_at = NOW()
-           + INTERVAL '30 seconds' * LEAST(120, POWER(2, attempts - 1)),
+           + INTERVAL '30 seconds' * LEAST(120, POWER(8, attempts - 1)),
          error_message = $3, lease_token = NULL, lease_expires_at = NULL
      WHERE id = $1 AND lease_token = $2 AND status = 'processing'
      RETURNING status`,
     [lease.job_id, lease.lease_token, message, retryable]
   );
   return result.rows[0]?.status;
+}
+
+export async function requeueFailedJobs(db: Db): Promise<number> {
+  const result = await db.query(
+    `UPDATE processing_jobs
+     SET status = 'pending', attempts = 0, available_at = NOW()
+     WHERE status = 'failed'`
+  );
+  return result.rowCount ?? 0;
 }
 
 export async function requeueFailedJob(

@@ -66,7 +66,7 @@ export async function saveDraft(
   outgoingNurseId: string,
   input: handovers.NewHandover,
   author: { actorId: string | null; generator?: string }
-): Promise<handovers.Handover> {
+): Promise<{ created: boolean; handover: handovers.Handover }> {
   const sources = [...new Set(input.source_observation_ids)].sort();
   await requireIncomingNurse(
     db,
@@ -97,7 +97,7 @@ export async function saveDraft(
     ) {
       throw new HttpError(409, "Generation ID already used");
     }
-    return saved;
+    return { created: false, handover: saved };
   }
 
   await audit(db, author.actorId, patientId, id, "created", {
@@ -105,7 +105,7 @@ export async function saveDraft(
     source_observation_ids: sources,
     generator: author.generator,
   });
-  return getHandover(patientId, id, db);
+  return { created: true, handover: await getHandover(patientId, id, db) };
 }
 
 export async function createHandover(
@@ -117,9 +117,10 @@ export async function createHandover(
     throw new HttpError(403, "Only nurses can hand over a shift");
   }
 
-  return withTransaction((db) =>
+  const { handover } = await withTransaction((db) =>
     saveDraft(db, patientId, user.id, input, { actorId: user.id })
   );
+  return handover;
 }
 
 export async function confirmHandover(
