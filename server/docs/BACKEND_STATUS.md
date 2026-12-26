@@ -172,6 +172,8 @@ You need Node.js 24.24.0 or later and PostgreSQL 15 or later. Versions 16, 17 an
 
 5. Check <http://localhost:3000/api/v1/health>, then run `npm test`.
 
+6. For suggested facts and search by meaning, fill in `AI_URL`, `AI_MODEL` and `AI_KEY` in `.env`, then run `npm run worker` in a second terminal. After a long AI outage, once the AI works again, run `npm run worker:requeue` to retry the notes that failed.
+
 After pulling changes, run `npm install` and `npm run migrate`. Never edit a migration that has been applied; add a new one. Never commit `.env`.
 
 `npm test` uses the `.env` connection but always switches to `aaram_test`. Each run creates temporary schemas there and removes them afterwards.
