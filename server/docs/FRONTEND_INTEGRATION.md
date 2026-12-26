@@ -75,6 +75,7 @@ import * as SecureStore from "expo-secure-store";
 const BASE_URL = process.env.EXPO_PUBLIC_API_URL;
 const TOKEN_KEY = "aaram_token";
 const TIMEOUT_MS = 15_000;
+const AI_TIMEOUT_MS = 45_000;
 
 /** status is 0 when no response arrived. */
 export class ApiError extends Error {
@@ -113,7 +114,8 @@ export const hasToken = async () =>
 export async function api<T>(
   method: "GET" | "POST" | "PATCH",
   path: string,
-  body?: object
+  body?: object,
+  timeoutMs = TIMEOUT_MS
 ): Promise<T> {
   const token = await SecureStore.getItemAsync(TOKEN_KEY);
   const headers: Record<string, string> = {};
@@ -121,7 +123,7 @@ export async function api<T>(
   if (body) headers["Content-Type"] = "application/json";
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
   let text: string;
 
@@ -243,6 +245,7 @@ export interface Revision {
 
 export interface ConflictingField {
   id: string;
+  field_type: "preference" | "avoid" | "care_need" | "family_contact" | "medical_flag";
   field_value: string;
 }
 
@@ -293,6 +296,29 @@ export interface Handover {
   source_observation_ids: string[];
   /** The points of a generated draft; empty otherwise. */
   items: { text: string; source_observation_ids: string[] }[];
+}
+
+export interface Answer {
+  text: string;
+  enough_information: boolean;
+  /** Warn the nurse when true. */
+  uses_unconfirmed: boolean;
+  citations: {
+    observation_id: string;
+    revision_id: string | null;
+    card_field_id: string | null;
+    category: string | null;
+    text: string;
+    rejected: string[];
+    observed_at: string;
+    author_name: string;
+    status: "confirmed" | "unconfirmed";
+  }[];
+  conflicts: {
+    card_field_ids: string[];
+    observation_ids: string[];
+    texts: string[];
+  }[];
 }
 
 export interface Visitor {
@@ -506,6 +532,40 @@ export const createHandover = async (patientId: string, draft: HandoverDraft) =>
     )
   ).handover;
 
+/**
+ * Make generation_id once per draft and reuse it when retrying.
+ * Returns null when nothing was recorded in the period.
+ */
+export const generateHandover = async (
+  patientId: string,
+  request: {
+    generation_id: string;
+    period_start: string;
+    period_end: string;
+    incoming_nurse_id?: string;
+  }
+) =>
+  (
+    await api<{ handover: Handover | null }>(
+      "POST",
+      `/patients/${patientId}/handovers/generate`,
+      request,
+      AI_TIMEOUT_MS
+    )
+  ).handover;
+
+// Questions
+
+export const askQuestion = async (patientId: string, question: string) =>
+  (
+    await api<{ answer: Answer }>(
+      "POST",
+      `/patients/${patientId}/questions`,
+      { question },
+      AI_TIMEOUT_MS
+    )
+  ).answer;
+
 export const listHandovers = async (patientId: string, offset = 0) =>
   (
     await api<{ handovers: Handover[] }>(
@@ -549,7 +609,7 @@ Unsent drafts contain patient information. If you store them on the phone, use e
 
 1. Show `listCardFields(id, "confirmed")` as the card.
 2. Show `"pending"` separately as "Needs review", always with `source_excerpt`. **Never present pending facts as established.**
-3. If `conflicting_field` is set, ask: "Replace *Warm milk* with *Warm water*?" Only after a yes, call `confirmCardField(patientId, field.id, field.conflicting_field.id)`.
+3. If `conflicting_field` is set, ask: "Replace *Warm milk* with *Warm water*?" The two can have different types, such as a liked drink that should now be avoided, so show each `field_type` too. Only after a yes, call `confirmCardField(patientId, field.id, field.conflicting_field.id)`.
 4. If confirming throws, check `conflictFrom(error)`. If it returns a fact, someone confirmed it in the meantime; ask again with that value. On any other `409`, reload the list.
 5. If `source_is_current` is `false`, warn that the note has since been corrected.
 

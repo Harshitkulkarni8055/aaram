@@ -1,6 +1,6 @@
 # Automation and RAG integration
 
-**Status: provisional.** The RAG developer has agreed to the tables, UUIDs, ES modules and job queue. The database rules in section 2 are live (migrations 001–007; 007 needs pgvector). The question and handover routes don't exist yet; see [Open decisions](#11-open-decisions).
+**Status: provisional.** The RAG developer has agreed to the tables, UUIDs, ES modules and job queue. The database rules in section 2 are live (migrations 001–007; 007 needs pgvector). The question and handover routes call the code in `src/rag/`; see [Open decisions](#11-open-decisions).
 
 ## 1. Overview
 
@@ -451,6 +451,25 @@ Unknown properties are rejected, including `status`, `patient_id` and confidence
 
 **Conflicts.** Two facts conflict when they share a type and key but have different values. The new one stays pending, and the API shows the confirmed one beside it as `conflicting_field`. This only works if keys are consistent: always use `bedtime_drink`, not `night_drink` one day and `drink_before_bed` the next.
 
+For `food_` and `drink_` keys, a `preference` and an `avoid` with the same key also conflict, whatever their values. Confirming one replaces the other.
+
+**Key names**, agreed with the RAG developer:
+
+| Type | One per patient | Can have several |
+|---|---|---|
+| `preference` | `preferred_name`, `conversation_language`, `bedtime_drink`, `bath_time`, `sleep_light`, `room_window`, `seating_place` | `food_<item>`, `drink_<item>`, `music_<kind>`, `activity_<name>`, `calming_<thing>` |
+| `avoid` | `noise`, `bright_light` | `food_<item>`, `drink_<item>`, `activity_<name>`, `topic_<name>`, `trigger_<thing>` |
+| `care_need` | `walking`, `bathing`, `dressing`, `eating`, `toileting`, `hearing`, `vision`, `communication`, `sleep`, `memory` | `equipment_<name>`, `pain_<body_part>` |
+| `family_contact` | `emergency_contact`, `visit_pattern` | `contact_<relation>` |
+| `medical_flag` | `fall_risk`, `swallowing_risk` | `allergy_<name>`, `medication_<name>`, `condition_<name>`, `diet_<name>` |
+
+- The part in `< >` is a short, singular English name, even for Hindi or Telugu notes: `food_egg`, not `food_eggs`.
+- A medicine's dose goes in the value, not the key, so a changed dose shows as a conflict.
+- Anything drunk uses `drink_`, including `drink_tea`, `drink_coffee` and `drink_milk`. There is no `tea_coffee` key.
+- Each diet restriction has its own key, such as `diet_diabetic` and `diet_soft`.
+- For a food or drink allergy, also propose `avoid` with the matching `food_` or `drink_` key. Otherwise a liking for it shows no conflict.
+- If two contacts share a relation, add the name: `contact_daughter_meena`.
+
 ## 7. Provenance and citations
 
 Each generated fact records:
@@ -585,18 +604,17 @@ Service functions throw `HttpError` (from `src/errors.ts`) with a `status` and a
 
 ## 11. Open decisions
 
-**Agreed, waiting for the RAG functions:**
+**Agreed and built** (`src/services/assistant.service.ts`):
 
-- `answerQuestion(scope, question)`, called by a question route.
-- `generateHandover(scope, period)`, called by a route when a nurse asks for a draft. The route adds the nurses and saves the result. `null` means there were no notes in the period, including late ones. An error or timeout must be shown as a failure, never as "nothing recorded". Unconfirmed information starts with "Unconfirmed:" in both the items and the summary.
+- `answerQuestion(scope, question)`, called by `POST /patients/{patientId}/questions`.
+- `generateHandover(scope, period)`, called by `POST /patients/{patientId}/handovers/generate`. The route adds the nurses and saves the result. `null` means there were no notes in the period, including late ones. An error or timeout must be shown as a failure, never as "nothing recorded". Unconfirmed information starts with "Unconfirmed:" in both the items and the summary.
 - The database will run on the `pgvector/pgvector:pg17` image.
 
 **Still open:**
 
 1. **Where the worker runs.** These interfaces assume Node.js with database access. A Python or remote worker would need an authenticated HTTP API, which doesn't exist yet.
 2. **Sending notes to an outside LLM provider.** Notes contain patient names and health details. Consent, redaction and the choice of provider must be settled before real data is used.
-3. **The list of `field_key` values.** Conflict detection depends on a shared vocabulary.
-4. **Lease and retry timings**, once real extraction times are known.
-5. **Confirmed facts whose note was later corrected.** They are flagged with `source_is_current: false`, but nobody is prompted to review them.
-6. **Repeat evidence.** When a new note supports an existing fact, the candidate is skipped and the extra source isn't recorded.
-7. **Reprocessing with a better model.** Only failed jobs can be requeued; completed ones can't.
+3. **Lease and retry timings**, once real extraction times are known.
+4. **Confirmed facts whose note was later corrected.** They are flagged with `source_is_current: false`, but nobody is prompted to review them.
+5. **Repeat evidence.** When a new note supports an existing fact, the candidate is skipped and the extra source isn't recorded.
+6. **Reprocessing with a better model.** Only failed jobs can be requeued; completed ones can't.
