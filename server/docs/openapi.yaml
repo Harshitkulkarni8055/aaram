@@ -643,6 +643,68 @@ paths:
         "503": { $ref: "#/components/responses/AssistantUnavailable" }
         default: { $ref: "#/components/responses/Unexpected" }
 
+  /patients/{patientId}/transcriptions:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    post:
+      tags: [Assistant]
+      operationId: transcribeRecording
+      summary: Turn a short recording into text
+      description: |
+        Can take about 25 seconds. Nothing is saved: the nurse checks the text,
+        then saves it as an observation.
+      parameters:
+        - name: language
+          in: query
+          description: The language spoken; detected if left out
+          schema: { type: string, enum: [en, hi, te] }
+      requestBody:
+        required: true
+        description: The recording itself, at most 30 seconds and 2 MB
+        content:
+          audio/*:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: The words, in the language spoken
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [transcription]
+                properties:
+                  transcription:
+                    type: object
+                    required: [text, language]
+                    properties:
+                      text: { type: string, minLength: 1 }
+                      language: { $ref: "#/components/schemas/Language" }
+              example:
+                transcription:
+                  text: Gave insulin 10 units before breakfast.
+                  language: en
+        "400":
+          description: The recording is empty, too long or has no speech
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: "No speech was heard in English, Hindi or Telugu" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413":
+          description: The recording is over 2 MB
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "415":
+          description: Not audio, or it could not be read
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: The recording could not be read as audio }
+        "503": { $ref: "#/components/responses/AssistantUnavailable" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
   /patients/{patientId}/visitors:
     parameters:
       - $ref: "#/components/parameters/PatientId"

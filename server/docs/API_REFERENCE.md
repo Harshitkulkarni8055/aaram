@@ -7,7 +7,7 @@ Describes the API as implemented. The machine-readable version is [openapi.yaml]
 - [Who can do what](#who-can-do-what)
 - [Errors](#errors)
 - [Pagination](#pagination)
-- [Patients](#patients) · [Assignments](#assignments) · [Observations](#observations) · [Card fields](#card-fields) · [Handovers](#handovers) · [Visitors](#visitors)
+- [Patients](#patients) · [Assignments](#assignments) · [Observations](#observations) · [Card fields](#card-fields) · [Handovers](#handovers) · [Questions](#questions) · [Transcriptions](#transcriptions) · [Visitors](#visitors)
 - [Processing status](#processing-status)
 - [Not available](#not-available)
 
@@ -17,7 +17,7 @@ Describes the API as implemented. The machine-readable version is [openapi.yaml]
 |---|---|
 | Base URL | `http://localhost:3000/api/v1` |
 | Version | `v1`, in the path |
-| Format | JSON, at most 1 MB per request |
+| Format | JSON, at most 1 MB per request. [Transcriptions](#transcriptions) take audio instead |
 
 Paths below are relative to the base URL. `GET http://localhost:3000/` (outside the base URL) returns the API's name and version.
 
@@ -582,6 +582,34 @@ AI answers a question from this patient's notes and facts. Nothing is saved. **A
 - `conflicts` lists confirmed facts that a pending one disagrees with. In each, the confirmed side comes first.
 - `503` means the AI failed. Show it as an error.
 
+## Transcriptions
+
+### POST /patients/{patientId}/transcriptions
+
+AI turns a short recording into text for the nurse to check. **Nothing is saved**, neither the recording nor the text. To save the note, send the checked text to [observations](#observations). **Allow 45 seconds.**
+
+- **Body:** the recording itself, not JSON or a form. At most 30 seconds and 2 MB.
+- **`Content-Type`:** the recording's audio type, such as `audio/mp4` for an `.m4a` file.
+- **`?language=`:** optional; `en`, `hi` or `te`. Without it, the language is detected.
+
+`200`:
+
+```json
+{ "transcription": { "text": "Gave insulin 10 units before breakfast.", "language": "en" } }
+```
+
+The text stays in the language spoken. Spoken numbers are normally written as digits, but the nurse must check every dose.
+
+| Response | Meaning |
+|---|---|
+| `400` "The recording is empty" | No audio arrived |
+| `400` "The recording is too long; use 30 seconds or less" | Record a shorter note |
+| `400` "No speech was heard in English, Hindi or Telugu" | Ask the nurse to try again |
+| `400` "Invalid language" | Not one of the three languages |
+| `413` | Over 2 MB |
+| `415` | Not audio, or it could not be read |
+| `503` | The AI failed. Let the nurse try again or type the note |
+
 ## Visitors
 
 ### POST /patients/{patientId}/visitors
@@ -651,7 +679,7 @@ A separate worker process handles notes. While it isn't running, they stay `pend
 
 These don't exist yet. Don't build screens that depend on them:
 
-- file, photo or audio upload, and speech-to-text
+- storing files, photos or recordings
 - searching notes directly; use the [questions endpoint](#questions) instead
 - refresh tokens, sign-up, password change and reset
 - editing or deleting handovers, visitors or observations
