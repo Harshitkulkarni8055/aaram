@@ -26,7 +26,11 @@ export interface ListedCardField extends CardField {
   source_excerpt: string | null;
   /** False if the note was corrected after the fact was drawn from it. */
   source_is_current: boolean;
-  conflicting_field: { id: string; field_value: string } | null;
+  conflicting_field: {
+    id: string;
+    field_type: string;
+    field_value: string;
+  } | null;
 }
 
 const COLUMNS = `f.id, f.patient_id, f.source_observation_id,
@@ -36,6 +40,22 @@ const COLUMNS = `f.id, f.patient_id, f.source_observation_id,
     AS confirmed_by_name,
   f.confirmed_at,
   f.created_at, f.updated_at`;
+
+/**
+ * The confirmed fact that fact f disagrees with: same type and key, or, for a
+ * food or drink, the same key where one is liked and the other avoided.
+ */
+const RIVAL = `
+  SELECT c.* FROM card_fields c
+  WHERE c.patient_id = f.patient_id AND c.status = 'confirmed'
+    AND LOWER(c.field_key) = LOWER(f.field_key)
+    AND (c.field_type = f.field_type OR (
+      f.field_key ~* '^(food|drink)_'
+      AND c.field_type IN ('preference', 'avoid')
+      AND f.field_type IN ('preference', 'avoid')
+    ))
+  ORDER BY c.field_type = f.field_type DESC
+  LIMIT 1`;
 
 export async function listCardFields(
   db: Db,
@@ -53,15 +73,11 @@ export async function listCardFields(
               LIMIT 1
             ) AS source_is_current,
             CASE WHEN c.id IS NOT NULL THEN json_build_object(
-              'id', c.id, 'field_value', c.field_value
+              'id', c.id, 'field_type', c.field_type,
+              'field_value', c.field_value
             ) END AS conflicting_field
      FROM card_fields f
-     LEFT JOIN card_fields c
-       ON f.status = 'pending'
-      AND c.status = 'confirmed'
-      AND c.patient_id = f.patient_id
-      AND c.field_type = f.field_type
-      AND LOWER(c.field_key) = LOWER(f.field_key)
+     LEFT JOIN LATERAL (${RIVAL}) c ON f.status = 'pending'
      WHERE f.patient_id = $1 AND f.status = $2
        AND EXISTS (
          SELECT 1 FROM observations o
@@ -96,17 +112,16 @@ export async function findCardField(
   return result.rows[0];
 }
 
+/** Lock the patient first. */
 export async function findConfirmedRival(
   db: Db,
-  patientId: string,
-  field: CardField
+  fieldId: string
 ): Promise<CardField | undefined> {
   const result = await db.query<CardField>(
-    `SELECT ${COLUMNS} FROM card_fields f
-     WHERE f.patient_id = $1 AND f.field_type = $2
-       AND LOWER(f.field_key) = LOWER($3) AND f.status = 'confirmed'
-     FOR UPDATE`,
-    [patientId, field.field_type, field.field_key]
+    `SELECT c.* FROM card_fields f
+     CROSS JOIN LATERAL (${RIVAL}) c
+     WHERE f.id = $1`,
+    [fieldId]
   );
   return result.rows[0];
 }

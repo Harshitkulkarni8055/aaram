@@ -40,17 +40,12 @@ const audit = (
     newValues,
   });
 
-/** Stores a draft written by the nurse or, with a null actor, by automation. */
-export async function saveDraft(
+export async function requireIncomingNurse(
   db: Db,
   patientId: string,
   outgoingNurseId: string,
-  input: handovers.NewHandover,
-  author: { actorId: string | null; generator?: string }
-): Promise<handovers.Handover> {
-  const sources = [...new Set(input.source_observation_ids)].sort();
-  const incoming = input.incoming_nurse_id;
-
+  incoming: string | undefined
+): Promise<void> {
   if (
     incoming &&
     (incoming === outgoingNurseId ||
@@ -62,6 +57,23 @@ export async function saveDraft(
       "Incoming nurse must be another nurse assigned to this patient"
     );
   }
+}
+
+/** Stores a draft written by the nurse or, with a null actor, by automation. */
+export async function saveDraft(
+  db: Db,
+  patientId: string,
+  outgoingNurseId: string,
+  input: handovers.NewHandover,
+  author: { actorId: string | null; generator?: string }
+): Promise<handovers.Handover> {
+  const sources = [...new Set(input.source_observation_ids)].sort();
+  await requireIncomingNurse(
+    db,
+    patientId,
+    outgoingNurseId,
+    input.incoming_nurse_id
+  );
   if ((await countForPatient(db, patientId, sources)) !== sources.length) {
     throw new HttpError(400, "Source observations must belong to this patient");
   }

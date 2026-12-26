@@ -396,6 +396,7 @@ pending --confirm--> confirmed --replaced by another--> superseded
       "source_is_current": true,
       "conflicting_field": {
         "id": "40000000-0000-4000-8000-000000000001",
+        "field_type": "preference",
         "field_value": "Warm milk"
       }
     }
@@ -408,7 +409,7 @@ pending --confirm--> confirmed --replaced by another--> superseded
 | `field_type` | `preference`, `avoid`, `care_need`, `family_contact` or `medical_flag` |
 | `source_excerpt` | The words in the note that support the fact |
 | `source_is_current` | `false` if the note has been corrected since; check it again |
-| `conflicting_field` | On a pending fact, the confirmed one it would replace |
+| `conflicting_field` | On a pending fact, the confirmed one it would replace. For `food_` and `drink_` keys, a preference and an avoid also conflict, so check its `field_type` |
 
 The last two appear only in this list, not in confirm and reject responses.
 
@@ -428,13 +429,14 @@ Returns `200` with `{ "card_field": { ... } }`. The replaced fact becomes `super
   "details": {
     "conflicting_field": {
       "id": "40000000-0000-4000-8000-000000000001",
+      "field_type": "preference",
       "field_value": "Warm milk"
     }
   }
 }
 ```
 
-Show both values and let the nurse choose. Never send `supersedes` without asking. A `409` without `details` means the fact is no longer pending, or `supersedes` was sent when nothing is being replaced; reload the list.
+Show both types and values, and let the nurse choose. Never send `supersedes` without asking. A `409` without `details` means the fact is no longer pending, or `supersedes` was sent when nothing is being replaced; reload the list.
 
 ### POST /patients/{patientId}/card-fields/{fieldId}/reject
 
@@ -501,6 +503,26 @@ Generated drafts may also list their points in `items`, each as `{ "text": "..."
 
 This request has no protection against duplicates. After a lost connection, check the list before sending it again.
 
+### POST /patients/{patientId}/handovers/generate
+
+Nurses only. AI drafts a handover from the notes observed, saved or corrected in the period. **Allow 45 seconds.**
+
+| Property | Rules |
+|---|---|
+| `generation_id` | Required UUID, made by the app. Reuse it when retrying the same request |
+| `period_start`, `period_end` | Required; the same rules as above |
+| `incoming_nurse_id` | Another active nurse assigned to the patient |
+
+| Response | Meaning |
+|---|---|
+| `201` with a handover | The draft was saved |
+| `200` with a handover | This `generation_id` was already saved; here it is again |
+| `200` with `"handover": null` | Nothing was recorded in the period, and nothing was saved |
+| `400` "Too many notes; choose a shorter period" | More than 100 notes |
+| `503` | The AI failed. Nothing was saved. Never show this as "nothing recorded" |
+
+Points that no nurse has confirmed start with "Unconfirmed:".
+
 ### GET /patients/{patientId}/handovers
 
 Newest first. Returns `{ "handovers": [ ... ] }`.
@@ -516,6 +538,49 @@ Outgoing nurse only, no body. Returns `200` with the handover, `403` for anyone 
 ### POST /patients/{patientId}/handovers/{handoverId}/acknowledge
 
 No body. Only the named incoming nurse can acknowledge. If none was named, any other assigned nurse can, and becomes the incoming nurse. Returns `200` with the handover, `403` for anyone else, or `409` if it isn't confirmed yet or is already acknowledged.
+
+## Questions
+
+### POST /patients/{patientId}/questions
+
+AI answers a question from this patient's notes and facts. Nothing is saved. **Allow 45 seconds.**
+
+```json
+{ "question": "What does she drink at bedtime?" }
+```
+
+`question` is required, up to 500 characters. `200`:
+
+```json
+{
+  "answer": {
+    "text": "She prefers lukewarm water.",
+    "enough_information": true,
+    "uses_unconfirmed": true,
+    "citations": [
+      {
+        "observation_id": "7f8f5165-a30d-447a-aa39-55c0926c212d",
+        "revision_id": null,
+        "card_field_id": null,
+        "category": null,
+        "text": "Lakshmi settled well after lukewarm water.",
+        "rejected": [],
+        "observed_at": "2026-01-05T15:00:00.000Z",
+        "author_name": "Anjali Rao",
+        "status": "unconfirmed"
+      }
+    ],
+    "conflicts": []
+  }
+}
+```
+
+- Always show the citations, so the nurse can check the answer.
+- If `uses_unconfirmed` is `true`, show a warning.
+- If `enough_information` is `false`, the notes don't answer the question. That doesn't mean the answer is "no".
+- `rejected` lists values in that note that a nurse judged wrong.
+- `conflicts` lists confirmed facts that a pending one disagrees with. In each, the confirmed side comes first.
+- `503` means the AI failed. Show it as an error.
 
 ## Visitors
 

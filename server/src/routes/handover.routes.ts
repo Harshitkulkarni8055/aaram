@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { z } from "zod";
+import { draftHandover } from "../services/assistant.service.js";
 import * as service from "../services/handover.service.js";
 import type { AuthenticatedRequest } from "../types/auth.js";
 import {
@@ -18,6 +19,15 @@ const createSchema = z
   .object(handoverFields)
   .refine(periodInOrder, { path: ["period_end"] });
 
+const generateSchema = z
+  .object({
+    generation_id: id,
+    incoming_nurse_id: handoverFields.incoming_nurse_id,
+    period_start: handoverFields.period_start,
+    period_end: handoverFields.period_end,
+  })
+  .refine(periodInOrder, { path: ["period_end"] });
+
 const handoverParams = patientParams.extend({ handoverId: id });
 
 handoverRouter.get("/", async (req, res) => {
@@ -32,6 +42,13 @@ handoverRouter.post("/", async (req: AuthenticatedRequest, res) => {
   res.status(201).json({
     handover: await service.createHandover(req.user!, patientId, input),
   });
+});
+
+handoverRouter.post("/generate", async (req: AuthenticatedRequest, res) => {
+  const { patientId } = parse(patientParams, req.params);
+  const input = parse(generateSchema, req.body);
+  const { created, handover } = await draftHandover(req.user!, patientId, input);
+  res.status(created ? 201 : 200).json({ handover });
 });
 
 handoverRouter.get("/:handoverId", async (req, res) => {

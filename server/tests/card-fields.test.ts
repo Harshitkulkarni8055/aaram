@@ -140,3 +140,44 @@ it("keeps audit logs append-only", async () => {
     pool.query("UPDATE audit_logs SET action = 'x'")
   ).rejects.toThrow("immutable");
 });
+
+it("treats liking and avoiding one food or drink as a conflict", async () => {
+  const add = async (type: string, key: string, value: string) => {
+    const { rows } = await pool.query(
+      `INSERT INTO card_fields
+         (patient_id, source_observation_id, field_type, field_key, field_value)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+      [pid, noteId, type, key, value]
+    );
+    return rows[0].id as string;
+  };
+  const likes = await add("preference", "drink_milk", "Likes warm milk");
+  expect((await act(likes, "confirm")).status).toBe(200);
+  const avoid = await add("avoid", "drink_milk", "Upsets the stomach");
+  const rival = {
+    id: likes,
+    field_type: "preference",
+    field_value: "Likes warm milk",
+  };
+
+  const pending = await priya.get(`/patients/${pid}/card-fields?status=pending`);
+  expect(
+    pending.body.card_fields.find((f: { id: string }) => f.id === avoid)
+      .conflicting_field
+  ).toEqual(rival);
+  const blocked = await act(avoid, "confirm");
+  expect(blocked.status).toBe(409);
+  expect(blocked.body.details.conflicting_field).toEqual(rival);
+  expect((await act(avoid, "confirm", { supersedes: likes })).status).toBe(200);
+  expect(await values("confirmed")).not.toContain("Likes warm milk");
+
+  // Only food and drink, and only between these two types.
+  const unrelated: [string, string][] = [
+    ["preference", "activity_chess"],
+    ["avoid", "activity_chess"],
+    ["care_need", "drink_milk"],
+  ];
+  for (const [type, key] of unrelated) {
+    expect((await act(await add(type, key, "x"), "confirm")).status).toBe(200);
+  }
+});
