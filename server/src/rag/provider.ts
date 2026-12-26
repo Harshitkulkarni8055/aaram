@@ -33,7 +33,7 @@ export async function post<T>(
 }
 
 interface ChatReply {
-  choices?: { message?: { content?: string | null } }[];
+  choices?: { finish_reason?: string; message?: { content?: string | null } }[];
 }
 
 export const callModel: Generate = async (system, user) => {
@@ -51,7 +51,9 @@ export const callModel: Generate = async (system, user) => {
     }),
     25_000 // plus 5 s to embed a question: 30 s in all
   );
-  return reply.choices?.[0]?.message?.content ?? "";
+  const choice = reply.choices?.[0];
+  if (choice?.finish_reason === "length") throw new Error("The AI's reply was cut off");
+  return choice?.message?.content ?? "";
 };
 
 /** Reads the JSON in a reply that may have text around it. */

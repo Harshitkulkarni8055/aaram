@@ -99,7 +99,10 @@ describe("answerQuestion", () => {
     await addFact(secret, "confirmed", "Penicillin", undefined, other);
     await newNote(priya, pid, "Asked about penicillin.");
     let sent = "";
-    await answerQuestion(scope, "penicillin allergic?", async (_rules, user) => (sent = user));
+    await answerQuestion(scope, "penicillin allergic?", (rules, user) => {
+      sent = user;
+      return answersFrom(/./)(rules, user);
+    });
     expect(sent).toContain("Asked about");
     expect(sent).not.toContain("Allergic to");
   });
@@ -125,7 +128,10 @@ describe("answerQuestion", () => {
   it("tells the AI which values were rejected", async () => {
     await addFact(await newNote(priya, pid, "Takes 50 mg."), "rejected", "50 mg", "dose");
     let sent = "";
-    await answerQuestion(scope, "50 mg?", async (_rules, user) => (sent = user));
+    await answerQuestion(scope, "50 mg?", (rules, user) => {
+      sent = user;
+      return answersFrom(/./)(rules, user);
+    });
     expect(JSON.parse(sent).notes[0].rejected).toEqual(["dose: 50 mg"]);
   });
 
@@ -142,25 +148,32 @@ describe("answerQuestion", () => {
     expect((await answerQuestion(scope, "walks?", answersFrom(/Walks/))).conflicts).toEqual([]);
   });
 
-  it("refuses made-up sources, broken replies and missing information", async () => {
+  it("says there is not enough information only when the AI does", async () => {
     await newNote(priya, pid, "Likes tea.");
     for (const reply of [
-      { answer: "Yes.", sourceIds: ["n1", "n9"], enoughInformation: true },
-      { answer: "Yes.", sourceIds: [], enoughInformation: true },
       { answer: "Maybe.", sourceIds: ["n1"], enoughInformation: false },
-      "She is fine.",
+      { answer: "", sourceIds: [], enoughInformation: false },
     ]) {
       const result = await answerQuestion(scope, "tea?", says(reply));
       expect(result).toMatchObject({ enoughInformation: false, citations: [] });
     }
+    for (const reply of [
+      "She is fine.",
+      "",
+      '{"answer": "She is allergic to", "sourceIds": ["n1"',
+      { answer: "Yes.", sourceIds: ["n1"] },
+      { answer: "Yes.", sourceIds: [], enoughInformation: true },
+      { answer: "Yes.", sourceIds: ["n1", "n9"], enoughInformation: true },
+    ]) {
+      await expect(answerQuestion(scope, "tea?", says(reply))).rejects.toThrow(/^The AI/);
+    }
   });
 
-  it("throws when the AI fails, and does not call it without notes", async () => {
+  it("throws when the AI service fails, and does not call it without notes", async () => {
     const unused = vi.fn();
     expect((await answerQuestion(scope, "tea?", unused)).enoughInformation).toBe(false);
     expect(unused).not.toHaveBeenCalled();
     await newNote(priya, pid, "Likes tea.");
-    await expect(answerQuestion(scope, "tea?", says(""))).rejects.toThrow(/empty/);
     await expect(answerQuestion(scope, "tea?")).rejects.toThrow(/503/);
   });
 
@@ -194,11 +207,41 @@ describe("answerQuestion", () => {
   });
 });
 
+describe.skipIf(!hasVector)("embedMissingNotes", () => {
+  const vectors = (_url: string, { input }: { input: string[] }) =>
+    input.some((text) => text.includes("Unreadable"))
+      ? new Response("", { status: 400 })
+      : Response.json({
+          data: input.map((_, index) => ({ index, embedding: Array(768).fill(1) })),
+        });
+
+  it("skips a note that fails and still embeds the others", async () => {
+    const good = [await newNote(priya, pid, "One."), await newNote(priya, pid, "Two.")];
+    await newNote(priya, pid, "Unreadable.");
+    service = vectors;
+    expect(await embedMissingNotes()).toBeGreaterThanOrEqual(2);
+    const saved = await pool.query(
+      "SELECT observation_id FROM note_embeddings WHERE patient_id = $1",
+      [pid]
+    );
+    expect(saved.rows.map((r) => r.observation_id).sort()).toEqual(good.sort());
+  });
+
+  it("throws when the AI service is down", async () => {
+    await newNote(priya, pid, "One.");
+    await newNote(priya, pid, "Two.");
+    await expect(embedMissingNotes()).rejects.toThrow(/could not be embedded/);
+  });
+});
+
 describe("callModel", () => {
   it("returns the reply, and leaves patient text out of errors", async () => {
     await expect(callModel("a", "b")).rejects.toThrow("The AI service replied with status 503");
     service = () => Response.json({ choices: [{ message: { content: "hello" } }] });
     expect(await callModel("a", "b")).toBe("hello");
+    service = () =>
+      Response.json({ choices: [{ finish_reason: "length", message: { content: "{}" } }] });
+    await expect(callModel("a", "b")).rejects.toThrow(/cut off/);
   });
 });
 
@@ -282,6 +325,26 @@ describe("generateHandover", () => {
       outgoing_nurse_id: NURSE.priya,
     });
     expect(saved).toMatchObject({ status: "draft", summary: draft.summary });
+  });
+
+  it("uses the note's own words when a number is added, dropped or changed", async () => {
+    const rewrites: Record<string, string> = {
+      "Gave insulin 10 units.": "Gave insulin.",
+      "5 mg at 8:00 and 5 mg at 20:00.": "5 mg at 8:00 and 20:00.",
+      "इंसुलिन १० यूनिट दी।": "Gave insulin.",
+      "Ate well.": "Ate 2 meals.",
+      "ఇన్సులిన్ ౧౦ యూనిట్లు.": "Insulin 10 units.",
+    };
+    const notes = Object.keys(rewrites);
+    const draft = await generateHandover(
+      withNotes(notes),
+      shift,
+      ai((text) => ({ text: rewrites[text], urgent: true }))
+    );
+    expect(draft!.items.map((i) => i.text.replace("Unconfirmed: ", ""))).toEqual([
+      ...notes.slice(0, 4),
+      "Insulin 10 units.",
+    ]);
   });
 
   it("stops at the time limit and keeps a slow note in its own words", async () => {

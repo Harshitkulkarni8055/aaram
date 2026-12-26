@@ -34,13 +34,19 @@ Rules:
 End with one JSON object and nothing after it, with these keys:
 answer (text), sourceIds (list of text), enoughInformation (true or false)`;
 
-const replySchema = z.object({
-  answer: z.string().trim().min(1),
-  sourceIds: z.array(z.string()).min(1),
-  enoughInformation: z.literal(true),
-});
+const replySchema = z.discriminatedUnion("enoughInformation", [
+  z.object({ enoughInformation: z.literal(false) }),
+  z.object({
+    enoughInformation: z.literal(true),
+    answer: z.string().trim().min(1),
+    sourceIds: z.array(z.string()).min(1),
+  }),
+]);
 
-/** Throws when the AI fails, so a failure never looks like "not enough information". */
+/**
+ * Says "not enough information" only when there are no notes or the AI says so.
+ * Any unusable reply throws: about an allergy, the two must never look the same.
+ */
 export async function answerQuestion(
   scope: PatientScope,
   question: string,
@@ -61,14 +67,14 @@ export async function answerQuestion(
   }));
 
   const raw = await generate(RULES, JSON.stringify({ notes, question }));
-  if (!raw.trim()) throw new Error("The AI returned an empty reply");
   const reply = replySchema.safeParse(parseJson(raw)).data;
-  if (!reply) return REFUSAL;
+  if (!reply) throw new Error("The AI's reply could not be read");
+  if (!reply.enoughInformation) return REFUSAL;
 
   // One made-up source means the answer cannot be trusted. This proves each source is
   // real, not that it says what the answer claims, so the nurse still sees the note.
   const cited = reply.sourceIds.map((short) => ids.find((id) => shortId(id) === short));
-  if (cited.includes(undefined)) return REFUSAL;
+  if (cited.includes(undefined)) throw new Error("The AI cited a note it was not given");
 
   const citations = evidence.filter((e) => cited.includes(e.sourceId));
   return {
