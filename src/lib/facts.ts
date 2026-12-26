@@ -1,7 +1,6 @@
 import type { Category, Handover, HandoverRequest, Note, Patient, Proposal } from '@/data/types';
 
-export const needsConfirmation = (p: Proposal) =>
-  p.status === 'pending' && (p.category !== 'other' || p.needsManualCategory);
+export const needsConfirmation = (p: Proposal) => p.status === 'pending';
 
 export type Fact = { note: Note; proposal: Proposal };
 
@@ -24,6 +23,9 @@ export function todoCount(notes: Note[], handovers: Handover[], patientId: strin
   const waiting = handovers.some((h) => h.patientId === patientId && h.acknowledgedAt === null);
   return pendingFacts(notes, patientId).length + (waiting ? 1 : 0);
 }
+
+export const doneCount = (notes: Note[], patientId: string) =>
+  factsFor(notes, patientId, (p) => p.status === 'accepted').length;
 
 export type AttentionItem =
   | { kind: 'handover'; id: string; patient: Patient; at: number }

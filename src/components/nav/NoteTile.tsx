@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from '@/components/icons';
 import { StyleSheet, Text } from 'react-native';
 import { Press } from '@/components/ui/Press';
 import { color, navType, radius } from '@/theme';
@@ -14,7 +14,7 @@ export function NoteTile({ label, icon: Icon, main = false, onPress }: Props) {
       style={[styles.tile, main && styles.main]}
       pressedStyle={main ? styles.mainPressed : styles.pressed}
     >
-      <Icon size={26} strokeWidth={2} color={main ? color.ink : color.brand500} />
+      <Icon size={26} strokeWidth={2} color={main ? color.ink : color.accent} />
       <Text style={[styles.label, main && styles.mainLabel]} numberOfLines={2} maxFontSizeMultiplier={1.2}>{label}</Text>
     </Press>
   );
@@ -26,8 +26,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.navTile, alignItems: 'center', justifyContent: 'center',
   },
   pressed: { backgroundColor: color.navPressed },
-  main: { backgroundColor: color.brand500 },
-  mainPressed: { backgroundColor: color.brand600 },
+  main: { backgroundColor: color.accent },
+  mainPressed: { backgroundColor: color.accentPressed },
   label: { ...navType.name, color: color.navActive, textAlign: 'center' },
   mainLabel: { color: color.ink },
 });

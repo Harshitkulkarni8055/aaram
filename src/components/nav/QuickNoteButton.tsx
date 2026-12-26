@@ -1,5 +1,5 @@
 import { usePathname } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { Plus } from '@/components/icons';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedStyle } from 'react-native-reanimated';
@@ -54,8 +54,8 @@ export function QuickNoteButton({ iconStyle }: { iconStyle: AnimatedStyle<ViewSt
 
 const styles = StyleSheet.create({
   circle: {
-    width: 64, height: 64, borderRadius: radius.pill, backgroundColor: color.brand500,
+    width: 64, height: 64, borderRadius: radius.pill, backgroundColor: color.accent,
     alignItems: 'center', justifyContent: 'center', boxShadow: shadow.nav,
   },
-  pressed: { backgroundColor: color.brand600 },
+  pressed: { backgroundColor: color.accentPressed },
 });

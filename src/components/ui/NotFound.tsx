@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { FileQuestionMark } from 'lucide-react-native';
+import { FileQuestionMark } from '@/components/icons';
 import { copy } from '@/constants/copy';
 import { EmptyState, Screen } from './Layout';
 

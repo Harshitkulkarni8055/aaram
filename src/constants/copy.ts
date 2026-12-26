@@ -18,7 +18,7 @@ export const categoryName: Record<Category, string> = {
 
 export const copy = {
   banner: 'Prototype — synthetic data only. Not for clinical use.',
-  sampleTranscript: 'Sample transcript — voice recognition is not connected yet.',
+  sampleTranscript: 'Sample transcript. Voice recognition is not connected yet.',
   dosing: 'Check the prescription or chart for dosing.',
   recordedBy: (author: string, date: string) => `As recorded by ${author} on ${date}`,
   confirmedBy: (name: string, date: string) => `Confirmed by ${name} on ${date}`,
@@ -53,12 +53,13 @@ export const copy = {
   home: {
     greeting: (hour: number, name: string) =>
       `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${name}`,
-    summary: (patients: number, attention: number) =>
-      `${plural(patients, 'patient', 'patients')} · ${attention === 0 ? 'All caught up' : plural(attention, 'needs attention', 'need attention')}`,
+    needYou: (n: number) => (n === 1 ? 'patient needs you' : 'patients need you'),
+    caughtUp: 'All caught up',
+    reviewHandover: 'Review handover', passed: (from: string, to: string) => `From ${from} to ${to}`,
     openProfile: 'Open my profile',
-    attention: 'Needs attention', handover: 'Handover to review',
+    handover: 'Handover to review',
     showAll: (n: number) => `Show all ${n}`,
-    caughtUp: 'All caught up', caughtUpBody: 'No handovers or flags are waiting for you.',
+    caughtUpBody: 'No handovers or flags are waiting for you.',
     myPatients: 'My patients', seeAll: 'See all', recent: 'Recent activity',
     noNotes: 'No notes yet this shift. Tap + to add the first one.',
     sync: (local: number, synced: number) => `${notes(local)} saved on this device, ${synced} synced.`,
@@ -71,6 +72,7 @@ export const copy = {
 
   patients: {
     title: 'My Patients',
+    likes: 'Likes',
     updated: (time: string, author: string) => `Updated ${time} by ${author}`,
     empty: 'No patients assigned to you yet.', emptyBody: 'Switch nurse in More to see another list.',
     noPreferences: 'No confirmed preferences yet.', hint: 'Opens patient details.',
@@ -151,6 +153,7 @@ export const copy = {
     whoFor: 'Who is this note about?', voiceTitle: 'Voice note', typedTitle: 'Typed note', reviewTitle: 'Review note',
     language: 'Note language', recording: 'Recording', stop: 'Stop', preparing: 'Preparing transcript…',
     micOff: 'Demo: the microphone is off. Nothing is recorded.',
+    micOn: 'Demo: the microphone only moves the waves. Nothing is recorded.',
     placeholder: 'What did you notice?', review: 'Review note',
     characters: (n: number, max: number) => `${n} of ${max} characters`,
     original: 'Original note', recordAgain: 'Record again', says: 'What this note says',

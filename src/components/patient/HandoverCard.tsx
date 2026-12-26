@@ -1,7 +1,7 @@
-import { CircleCheck } from 'lucide-react-native';
+import { CircleCheck } from '@/components/icons';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, Card, NoteText, PrimaryButton, TextButton } from '@/components/ui';
+import { AppText, NoteText, PrimaryButton, Rail, TextButton, Ticket } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Note, Patient, Proposal } from '@/data/types';
 import { pendingFacts } from '@/lib/facts';
@@ -39,6 +39,8 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
     return { rows: list, count: changes.length };
   }, [notes, patient.id, since]);
 
+  const shown = rows.slice(0, LIMIT);
+
   const acknowledge = () => {
     if (!waiting) return;
     acknowledgeHandover(waiting.id);
@@ -47,12 +49,39 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
   };
 
   return (
-    <Card style={[styles.card, waiting && styles.waiting]}>
+    <Ticket
+      head={waiting ? color.highlight : color.soft}
+      body={color.surface}
+      stub={(
+        <>
+          {count === 0 ? <AppText>{copy.patient.nothingNew}</AppText> : (
+            <View>
+              {shown.map(({ note, proposal }, i) => (
+                <Rail key={proposal?.id ?? note.id} last={i === shown.length - 1} waiting={proposal?.status === 'pending'}>
+                  <NoteText text={proposal?.text ?? note.originalText} language={note.language} />
+                  {proposal ? (
+                    <ProposalStatus proposal={proposal} onReview={() => onReview({ noteId: note.id, proposalId: proposal.id })} />
+                  ) : null}
+                </Rail>
+              ))}
+            </View>
+          )}
+          {rows.length > LIMIT ? <AppText variant="bodyStrong" tone="muted">{copy.patient.seeBelow}</AppText> : null}
+          {waiting ? (
+            <PrimaryButton label={copy.patient.acknowledge} a11yLabel={copy.patient.acknowledgeLabel(patient.name)} onPress={acknowledge} />
+          ) : null}
+          {!waiting && done?.acknowledgedAt && stillPending > 0 ? (
+            <View style={styles.row}>
+              <AppText style={styles.flex}>{copy.patient.stillPending(stillPending)}</AppText>
+              <TextButton label={copy.patient.review} onPress={onOverview} />
+            </View>
+          ) : null}
+        </>
+      )}
+    >
       <View>
-        <AppText variant="heading" accessibilityRole="header">{copy.patient.changed}</AppText>
-        <AppText variant="caption" tone="muted">
-          {since > 0 ? copy.patient.since(formatStampInline(since), count) : copy.patient.allNotes(count)}
-        </AppText>
+        <AppText variant="title" accessibilityRole="header">{copy.patient.changed}</AppText>
+        <AppText>{since > 0 ? copy.patient.since(formatStampInline(since), count) : copy.patient.allNotes(count)}</AppText>
       </View>
       {waiting?.fromId ? (
         <View>
@@ -60,40 +89,19 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
           {waiting.message ? <AppText>{waiting.message}</AppText> : null}
         </View>
       ) : null}
-      {count === 0 ? <AppText>{copy.patient.nothingNew}</AppText> : rows.slice(0, LIMIT).map(({ note, proposal }) => (
-        <View key={proposal?.id ?? note.id}>
-          <NoteText quoted text={proposal?.text ?? note.originalText} language={note.language} />
-          {proposal ? (
-            <ProposalStatus proposal={proposal} onReview={() => onReview({ noteId: note.id, proposalId: proposal.id })} />
-          ) : null}
+      {!waiting && done?.acknowledgedAt ? (
+        <View style={styles.row}>
+          <CircleCheck size={24} strokeWidth={2} color={color.confirmed} />
+          <AppText tone="confirmed" style={styles.flex}>
+            {copy.patient.acknowledged(firstName(nameOf(done.acknowledgedBy)), formatStampInline(done.acknowledgedAt))}
+          </AppText>
         </View>
-      ))}
-      {rows.length > LIMIT ? <AppText variant="bodyStrong" tone="muted">{copy.patient.seeBelow}</AppText> : null}
-      {waiting ? (
-        <PrimaryButton label={copy.patient.acknowledge} a11yLabel={copy.patient.acknowledgeLabel(patient.name)} onPress={acknowledge} />
-      ) : done?.acknowledgedAt ? (
-        <>
-          <View style={styles.row}>
-            <CircleCheck size={24} strokeWidth={2} color={color.confirmed} />
-            <AppText tone="confirmed" style={styles.flex}>
-              {copy.patient.acknowledged(firstName(nameOf(done.acknowledgedBy)), formatStampInline(done.acknowledgedAt))}
-            </AppText>
-          </View>
-          {stillPending > 0 ? (
-            <View style={styles.row}>
-              <AppText style={styles.flex}>{copy.patient.stillPending(stillPending)}</AppText>
-              <TextButton label={copy.patient.review} onPress={onOverview} />
-            </View>
-          ) : null}
-        </>
       ) : null}
-    </Card>
+    </Ticket>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: space.md },
-  waiting: { backgroundColor: color.brand50, borderLeftWidth: 4, borderLeftColor: color.brand500 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   flex: { flex: 1 },
 });

@@ -1,5 +1,5 @@
 import { usePathname, useRouter } from 'expo-router';
-import { ClipboardList, Ellipsis, House, UsersRound } from 'lucide-react-native';
+import { ClipboardList, Ellipsis, House, UsersRound } from '@/components/icons';
 import { StyleSheet, View } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
 import { copy } from '@/constants/copy';

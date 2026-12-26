@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
-import { ClipboardList, Search, X } from 'lucide-react-native';
+import { ClipboardList, Search, X } from '@/components/icons';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { LogEntry } from '@/components/patient/LogEntry';
-import { AppText, ChoiceChips, EmptyState, Press, Screen, TabHeader, TextButton } from '@/components/ui';
+import { AppText, BrandHeader, ChoiceChips, EmptyState, Press, Screen, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { announce } from '@/lib/a11y';
 import { groupByDay } from '@/lib/format';
@@ -50,38 +50,33 @@ export default function CentralLog() {
       : <EmptyState icon={ClipboardList} title={copy.log.empty} />;
 
   return (
-    <Screen>
-      <TabHeader title={copy.log.title} end={<TextButton label={copy.handover.title} onPress={() => router.push('/handover')} />} />
-      <View style={styles.top}>
-        <View style={styles.search}>
-          <Search size={24} strokeWidth={2} color={color.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={copy.log.search}
-            placeholderTextColor={color.muted}
-            accessibilityLabel={copy.log.search}
-            autoCorrect={false}
-            returnKeyType="search"
-            style={styles.input}
-          />
-          {query ? (
-            <Press onPress={() => setQuery('')} accessibilityLabel={copy.log.clear} style={styles.clear}>
-              <X size={24} strokeWidth={2} color={color.ink} />
-            </Press>
-          ) : null}
-        </View>
-      </View>
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        style={styles.filters}
-        contentContainerStyle={styles.chips}
-      >
-        <ChoiceChips role="button" options={filters} value={filter} onChange={setFilter} />
-      </ScrollView>
-      {narrowed ? <AppText variant="caption" tone="muted" style={styles.count}>{copy.log.count(items.length)}</AppText> : null}
+    <Screen
+      header={(
+        <BrandHeader big
+          title={copy.log.title}
+          end={<TextButton label={copy.handover.title} tone="onBrand" onPress={() => router.push('/handover')} />}
+        >
+          <View style={styles.search}>
+            <Search size={24} strokeWidth={2} color={color.muted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder={copy.log.search}
+              placeholderTextColor={color.muted}
+              accessibilityLabel={copy.log.search}
+              autoCorrect={false}
+              returnKeyType="search"
+              style={styles.input}
+            />
+            {query ? (
+              <Press onPress={() => setQuery('')} accessibilityLabel={copy.log.clear} style={styles.clear}>
+                <X size={24} strokeWidth={2} color={color.ink} />
+              </Press>
+            ) : null}
+          </View>
+        </BrandHeader>
+      )}
+    >
       <SectionList
         sections={sections}
         keyExtractor={(i) => i.note.id}
@@ -90,30 +85,38 @@ export default function CentralLog() {
         stickySectionHeadersEnabled={false}
         renderScrollComponent={(props) => <ScrollView {...props} ref={list} />}
         renderSectionHeader={({ section }) => (
-          <AppText variant="heading" accessibilityRole="header" style={styles.day}>{section.title}</AppText>
+          <AppText variant="section" accessibilityRole="header" style={styles.day}>{section.title}</AppText>
         )}
-        renderItem={({ item }) => <LogEntry item={item} onPress={() => router.push(`/patient/${item.patient.id}?tab=timeline`)} />}
-        ItemSeparatorComponent={Gap}
+        renderItem={({ item, index, section }) => <LogEntry item={item} last={index === section.data.length - 1} onPress={() => router.push(`/patient/${item.patient.id}?tab=timeline`)} />}
         ListEmptyComponent={empty}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: inset }}
+        ListHeaderComponent={(
+          <>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              style={styles.filters}
+              contentContainerStyle={styles.chips}
+            >
+              <ChoiceChips role="button" options={filters} value={filter} onChange={setFilter} />
+            </ScrollView>
+            {narrowed ? <AppText variant="caption" tone="muted">{copy.log.count(items.length)}</AppText> : null}
+          </>
+        )}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: radius.curve, paddingBottom: inset }}
       />
     </Screen>
   );
 }
 
-const Gap = () => <View style={styles.gap} />;
-
 const styles = StyleSheet.create({
-  top: { paddingHorizontal: space.lg, paddingTop: space.md },
   search: {
     flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingLeft: space.md, gap: space.sm,
-    borderRadius: radius.sm, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface,
+    borderRadius: radius.sm, backgroundColor: color.surface,
   },
   input: { ...type.body, lineHeight: undefined, flex: 1, minHeight: 52, color: color.ink },
   clear: { width: tap.min, height: tap.min, alignItems: 'center', justifyContent: 'center' },
-  filters: { flexGrow: 0, flexShrink: 0 },
+  filters: { flexGrow: 0, flexShrink: 0, marginHorizontal: -space.lg },
   chips: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm },
-  count: { paddingHorizontal: space.lg },
-  day: { paddingTop: space.md, paddingBottom: space.sm },
-  gap: { height: space.md },
+  day: { paddingTop: space.xl, paddingBottom: space.lg },
 });

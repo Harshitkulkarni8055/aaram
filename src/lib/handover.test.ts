@@ -9,10 +9,10 @@ const seed = buildSeed(now);
 const mine = seed.patients.filter((p) => ['p1', 'p2'].includes(p.id));
 
 describe('seed data', () => {
-  it('shows Kamala’s handover, then Raghunath’s medication', () => {
+  it('shows Kamala’s handover, then Raghunath’s medication, then Kamala’s “Other” note', () => {
     const items = attentionItems(mine, seed.notes, seed.handovers);
-    expect(items.map((i) => [i.kind, i.patient.id])).toEqual([['handover', 'p1'], ['flag', 'p2']]);
-    expect(todoCount(seed.notes, seed.handovers, 'p1')).toBe(1);
+    expect(items.map((i) => [i.kind, i.patient.id])).toEqual([['handover', 'p1'], ['flag', 'p2'], ['flag', 'p1']]);
+    expect(todoCount(seed.notes, seed.handovers, 'p1')).toBe(2);
   });
 
   it('lists s1 and s2 since the last acknowledged handover', () => {
@@ -40,7 +40,7 @@ describe('handing over', () => {
 
   it('puts a request between handovers and flags', () => {
     const items = attentionItems(mine, seed.notes, seed.handovers, [{ id: 'r1', patientId: 'p2', byId: 'n3', at: now }]);
-    expect(items.map((i) => i.kind)).toEqual(['handover', 'request', 'flag']);
+    expect(items.map((i) => i.kind)).toEqual(['handover', 'request', 'flag', 'flag']);
   });
 });
 

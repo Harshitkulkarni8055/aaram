@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, NotebookPen } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, NotebookPen } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { AppText, Card, EmptyState, Press, SectionTitle } from '@/components/ui';
@@ -9,7 +9,7 @@ import { useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { color, space, tap } from '@/theme';
 import { HandoverCard } from './HandoverCard';
-import { FullNoteCard } from './NoteCard';
+import { FullNoteRow } from './NoteCard';
 import { ConfirmSheet, type ProposalRef } from './NoteSheets';
 
 export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverview: () => void }) {
@@ -36,9 +36,11 @@ export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverv
       {groups.map((g) => (
         <View key={g.title} style={styles.gap}>
           <SectionTitle>{g.title}</SectionTitle>
-          {g.data.map((n) => (
-            <FullNoteCard key={n.id} note={n} author={nameOf(n.authorId)} onReview={(proposalId) => setConfirming({ noteId: n.id, proposalId })} />
-          ))}
+          <View>
+            {g.data.map((n, i) => (
+              <FullNoteRow key={n.id} last={i === g.data.length - 1} note={n} author={nameOf(n.authorId)} onReview={(proposalId) => setConfirming({ noteId: n.id, proposalId })} />
+            ))}
+          </View>
         </View>
       ))}
       <View>
@@ -65,7 +67,7 @@ export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverv
 
 const styles = StyleSheet.create({
   sections: { gap: space.xxl },
-  gap: { gap: space.md },
+  gap: { gap: space.lg },
   flex: { flex: 1 },
   history: { flexDirection: 'row', alignItems: 'center', minHeight: tap.min },
 });

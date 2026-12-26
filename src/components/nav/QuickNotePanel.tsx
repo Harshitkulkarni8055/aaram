@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { ArrowLeftRight, Keyboard, Mic } from 'lucide-react-native';
+import { ArrowLeftRight, Keyboard, Mic } from '@/components/icons';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { copy } from '@/constants/copy';

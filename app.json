@@ -9,18 +9,18 @@
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "ios": { "bundleIdentifier": "com.example.aaram", "supportsTablet": false },
-    "android": { "package": "com.example.aaram", "predictiveBackGestureEnabled": false },
+    "android": { "package": "com.example.aaram", "adaptiveIcon": { "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png", "backgroundColor": "#FF7A00" }, "predictiveBackGestureEnabled": false },
     "plugins": [
       "expo-router",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FB542B", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
+      ["expo-splash-screen", { "backgroundColor": "#FF7A00", "image": "./assets/splash-icon.png", "imageWidth": 160 }],
       ["expo-image-picker", {
         "cameraPermission": "Aaram uses the camera to add a visitor's photo, with their consent.",
         "photosPermission": "Aaram uses your photos to add a visitor's photo, with their consent.",
-        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent."
+        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent, and to show sound while you take a voice note."
       }],
       ["expo-audio", {
-        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent.",
+        "microphonePermission": "Aaram uses the microphone to record a visitor's message, with their consent, and to show sound while you take a voice note.",
         "enableBackgroundPlayback": false
       }]
     ],

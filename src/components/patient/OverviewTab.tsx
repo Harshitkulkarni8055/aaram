@@ -1,8 +1,8 @@
-import { Clock } from 'lucide-react-native';
+import { Clock } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
-  AppText, Card, CategoryChip, Divider, InfoNote, NoteText, Press, PrimaryButton, SectionTitle, StatusPill, TextButton,
+  AppText, Card, CategoryChip, Divider, InfoNote, NoteText, PrimaryButton, SectionTitle, StatusPill, TextButton,
 } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Patient } from '@/data/types';
@@ -13,7 +13,7 @@ import { useAppStore } from '@/store/useAppStore';
 import { color, space, tap } from '@/theme';
 import { proposalLabel } from './NoteCard';
 import { ConfirmSheet, type ProposalRef, SourceSheet } from './NoteSheets';
-import { FactLine } from './PatientCard';
+import { FactBlock } from './PatientCard';
 
 const refOf = (f: Fact): ProposalRef => ({ noteId: f.note.id, proposalId: f.proposal.id });
 
@@ -31,18 +31,9 @@ export function OverviewTab({ patient }: { patient: Patient }) {
   }), [notes, patient.id]);
   const showDosing = [...pending, ...medical].some((f) => f.proposal.category === 'medication');
 
-  const factCard = (facts: Fact[]) => (
-    <Card style={styles.tight}>
-      {facts.map((f, i) => (
-        <View key={f.proposal.id}>
-          {i > 0 ? <View style={styles.line} /> : null}
-          <Press onPress={() => setSource(refOf(f))} accessibilityHint={copy.patient.viewSource} style={styles.factRow}>
-            <FactLine fact={f} />
-          </Press>
-        </View>
-      ))}
-    </Card>
-  );
+  const openSource = (f: Fact) => setSource(refOf(f));
+  const avoid = preferences.filter((f) => f.proposal.category === 'avoid');
+  const likes = preferences.filter((f) => f.proposal.category !== 'avoid');
 
   return (
     <View style={styles.sections}>
@@ -73,7 +64,7 @@ export function OverviewTab({ patient }: { patient: Patient }) {
       <View style={styles.gap}>
         <SectionTitle>{copy.patient.medical}</SectionTitle>
         {medical.length === 0 ? <AppText tone="muted">{copy.patient.noMedical}</AppText> : medical.map((f) => (
-          <Card key={f.proposal.id} style={styles.gap}>
+          <Card key={f.proposal.id} style={[styles.gap, f.proposal.category === 'allergy' && styles.allergy]}>
             <View style={styles.wrap}>
               <StatusPill kind="confirmed" label={copy.status.confirmed} />
               <CategoryChip category={f.proposal.category} />
@@ -92,16 +83,11 @@ export function OverviewTab({ patient }: { patient: Patient }) {
       </View>
 
       <View style={styles.gap}>
-        <SectionTitle>{copy.patient.preferences}</SectionTitle>
-        {preferences.length === 0 ? <AppText tone="muted">{copy.patient.noPreferences}</AppText> : factCard(preferences)}
+        {preferences.length === 0 ? <><SectionTitle>{copy.patient.preferences}</SectionTitle><AppText tone="muted">{copy.patient.noPreferences}</AppText></> : null}
+        {avoid.length > 0 ? <FactBlock category="avoid" facts={avoid} onOpen={openSource} /> : null}
+        {likes.length > 0 ? <FactBlock category="preference" facts={likes} onOpen={openSource} /> : null}
+        {care.length > 0 ? <FactBlock category="care_need" facts={care} onOpen={openSource} /> : null}
       </View>
-
-      {care.length > 0 ? (
-        <View style={styles.gap}>
-          <SectionTitle>{copy.patient.careNeeds}</SectionTitle>
-          {factCard(care)}
-        </View>
-      ) : null}
 
       <View style={styles.gap}>
         <SectionTitle>{copy.patient.communication}</SectionTitle>
@@ -122,13 +108,11 @@ export function OverviewTab({ patient }: { patient: Patient }) {
 
 const styles = StyleSheet.create({
   sections: { gap: space.xxl },
-  gap: { gap: space.sm },
+  gap: { gap: space.md },
   flex: { flex: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pending: { backgroundColor: color.pendingBg, gap: space.lg },
-  tight: { paddingVertical: space.xs },
-  factRow: { minHeight: tap.min, justifyContent: 'center', paddingVertical: space.sm },
-  line: { height: 1, backgroundColor: color.border },
+  allergy: { borderColor: color.critical },
   link: { alignSelf: 'flex-start', marginLeft: -space.xs },
 });

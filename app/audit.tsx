@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, ClipboardCheck, ClipboardList, CloudCheck, type LucideIcon, Pencil, Plus, Undo2 } from 'lucide-react-native';
+import { CircleCheck, CircleX, ClipboardCheck, ClipboardList, CloudCheck, type LucideIcon, Pencil, Plus, Undo2 } from '@/components/icons';
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { formatFull, groupByDay, maskedName } from '@/lib/format';
 import { useLeave } from '@/lib/useLeave';
 import { useCurrentNurse, useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
-import { color, space, tap } from '@/theme';
+import { color, radius, space, tap } from '@/theme';
 
 const icons: Record<AuditEntry['action'], LucideIcon> = {
   create: Plus, edit: Pencil, confirm: CircleCheck, reject: CircleX, acknowledge: ClipboardCheck, undo: Undo2, sync: CloudCheck,
@@ -38,15 +38,14 @@ export default function AuditLog() {
     [audit],
   );
   return (
-    <Screen>
-      <ScreenHeader title={copy.audit.title} onBack={leave} />
+    <Screen header={<ScreenHeader title={copy.audit.title} onBack={leave} />}>
       <FlatList
         data={rows}
         keyExtractor={(r) => r.key}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: radius.curve, paddingBottom: insets.bottom + space.xxl }}
         ListEmptyComponent={<EmptyState icon={ClipboardList} title={copy.audit.empty} />}
         renderItem={({ item }) => {
-          if ('day' in item) return <AppText variant="heading" accessibilityRole="header" style={styles.day}>{item.day}</AppText>;
+          if ('day' in item) return <AppText variant="section" accessibilityRole="header" style={styles.day}>{item.day}</AppText>;
           const Icon = icons[item.entry.action];
           return (
             <View style={styles.row} accessible>
