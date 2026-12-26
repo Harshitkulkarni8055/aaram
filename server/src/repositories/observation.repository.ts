@@ -13,6 +13,7 @@ export interface NewObservation {
 export interface Observation {
   id: string;
   patient_id: string;
+  author_name: string;
   raw_transcript: string;
   current_text: string;
   /** The revision that current_text comes from; null for the original. */
