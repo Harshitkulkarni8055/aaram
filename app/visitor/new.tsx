@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { Camera, Check, Image as ImageIcon } from '@/components/icons';
-import { type ReactNode, useState } from 'react';
-import { ScrollView, StyleSheet, TextInput, type TextInputProps, View } from 'react-native';
-import { AppText, AskSheet, Card, ChoiceChips, FormFooter, NotFound, Press, PrimaryButton, Screen, ScreenHeader, SecondaryButton, underHeader } from '@/components/ui';
+import { Camera, Image as ImageIcon } from '@/components/icons';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { AppText, AskSheet, Card, CheckRow, ChoiceChips, Field, FormFooter, NotFound, PrimaryButton, Screen, ScreenHeader, SecondaryButton, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
-import type { Patient, Visitor } from '@/data/types';
+import { LanguageChips } from '@/components/note/LanguageChips';
+import { PromptText } from '@/components/visitor/PromptText';
+import type { Language, Patient, Visitor } from '@/data/types';
 import { VoiceRecorder, type Voice } from '@/components/visitor/VoiceRecorder';
 import { firstName, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
@@ -15,7 +17,7 @@ import { cleanPurpose as clean, isVaguePurpose } from '@/lib/visit';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { showToast } from '@/store/useToast';
-import { color, radius, space, tap, type } from '@/theme';
+import { color, radius, space } from '@/theme';
 
 const OTHER = 'Other';
 const SMALLEST = 300; // pixels; below this a face is blurred at full size
@@ -42,6 +44,7 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
   const [choice, setChoice] = useState<string | null>(listed ? visitor?.relationship ?? null : OTHER);
   const [other, setOther] = useState(listed ? '' : visitor?.relationship ?? '');
   const [purpose, setPurpose] = useState(visitor?.visitPurpose ?? '');
+  const [promptLanguage, setPromptLanguage] = useState<Language>(visitor?.promptLanguage ?? patient.language);
   const [consent, setConsent] = useState(!!visitor);
   const [photoUri, setPhotoUri] = useState<string | null>(visitor?.photoUri ?? null);
   const [voice, setVoice] = useState<Voice | null>(visitor?.voiceUri ? { uri: visitor.voiceUri, ms: visitor.voiceMs } : null);
@@ -57,7 +60,7 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
   const vague = !!cleanPurpose && isVaguePurpose(cleanPurpose);
   const worded = !!cleanName && !!relationship && !!cleanPurpose && !vague;
   const complete = worded && consent && !!photoUri && !recording;
-  const now = JSON.stringify([name, choice, other, purpose, consent, photoUri, voice?.uri]);
+  const now = JSON.stringify([name, choice, other, purpose, consent, photoUri, voice?.uri, promptLanguage]);
   const [initial] = useState(now);
   const dirty = now !== initial || recording;
   const disablePrevention = usePreventRemove(dirty && !finished, ({ repeat }) => setAsk({ repeat }));
@@ -98,7 +101,7 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
     if (!complete || finished) return;
     const input = {
       patientId: patient.id, name: cleanName, relationship, visitPurpose: cleanPurpose, consentGiven: consent, photoUri,
-      voiceUri: voice?.uri ?? null, voiceMs: voice?.ms ?? 0,
+      voiceUri: voice?.uri ?? null, voiceMs: voice?.ms ?? 0, promptLanguage,
     };
     if (visitor) useAppStore.getState().updateVisitor(visitor.id, input);
     else useAppStore.getState().addVisitor(input);
@@ -156,28 +159,21 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
                 <ChoiceChips options={t.purposes.map((p) => ({ value: p, label: p }))} value={cleanPurpose} onChange={setPurpose} />
               </View>
             </Field>
+            <View style={styles.gap}>
+              <AppText variant="bodyStrong">{t.promptLanguage(firstName(patient.name))}</AppText>
+              <LanguageChips start label={t.promptLanguage(firstName(patient.name))} value={promptLanguage} onChange={setPromptLanguage} />
+            </View>
             {worded ? (
               <View style={styles.preview} accessibilityLiveRegion="polite">
                 <AppText variant="bodyStrong">{t.preview(firstName(patient.name))}</AppText>
-                <AppText variant="heading">{copy.people.promptText(cleanName, relationship, cleanPurpose)}</AppText>
+                <PromptText language={promptLanguage} name={cleanName} relationship={relationship} purpose={cleanPurpose} />
                 <AppText tone="muted">{t.previewHelp}</AppText>
               </View>
             ) : null}
           </Card>
           <Card style={styles.card}>
             <View style={styles.gap}>
-              <Press
-                onPress={toggleConsent}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: consent }}
-                accessibilityLabel={t.consent}
-                style={styles.consent}
-              >
-                <View style={[styles.box, consent && styles.boxOn]}>
-                  {consent ? <Check size={24} strokeWidth={3} color={color.onDark} /> : null}
-                </View>
-                <AppText style={styles.flex}>{t.consent}</AppText>
-              </Press>
+              <CheckRow on={consent} label={t.consent} onPress={toggleConsent} />
               {!consent ? <AppText tone="muted">{t.consentNeeded}</AppText> : null}
             </View>
             <View style={styles.gap}>
@@ -229,44 +225,11 @@ function VisitorForm({ patient, visitor }: { patient: Patient; visitor?: Visitor
   );
 }
 
-type FieldProps = TextInputProps & { label: string; prefix?: string; help?: string; error?: string; children?: ReactNode };
-
-function Field({ label, prefix, help, error, children, ...input }: FieldProps) {
-  return (
-    <View style={styles.gap}>
-      <AppText variant="bodyStrong">{label}</AppText>
-      {prefix ? <AppText>{prefix}</AppText> : null}
-      <TextInput
-        {...input}
-        autoCorrect={false}
-        accessibilityLabel={prefix ? `${label}. ${prefix}` : label}
-        accessibilityHint={error ?? help}
-        style={[styles.input, !!error && styles.inputError]}
-      />
-      {error ? <AppText tone="critical" accessibilityLiveRegion="polite">{error}</AppText> : null}
-      {help ? <AppText tone="muted">{help}</AppText> : null}
-      {children}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   body: { padding: space.lg, paddingTop: underHeader, gap: space.lg },
   card: { gap: space.xl },
   gap: { gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  input: {
-    ...type.body, lineHeight: undefined, minHeight: 52, paddingHorizontal: space.lg, borderRadius: radius.sm, borderWidth: 1,
-    borderColor: color.field, backgroundColor: color.surface, color: color.ink,
-  },
-  inputError: { borderColor: color.critical },
-  consent: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: tap.primary },
-  box: {
-    width: 32, height: 32, borderRadius: 8, borderWidth: 2, borderColor: color.primary, backgroundColor: color.surface,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  boxOn: { backgroundColor: color.primary },
   photo: { width: '100%', maxWidth: 320, aspectRatio: 1, borderRadius: radius.lg, borderWidth: 1, borderColor: color.imageEdge },
   preview: { gap: space.xs, padding: space.lg, borderRadius: radius.md, backgroundColor: color.soft },
 });

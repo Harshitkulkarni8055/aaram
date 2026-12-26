@@ -4,6 +4,7 @@ import { AppText, Avatar, kindOf, LanguageTag, NoteText, Press, Rail, StatusPill
 import { categoryName, copy, languageName } from '@/constants/copy';
 import type { Note, Patient, Proposal } from '@/data/types';
 import { mustShowInFull, needsConfirmation } from '@/lib/facts';
+import { NoteTranslation } from '@/components/note/NoteTranslation';
 import { firstName, formatStamp, formatTime, withRoom } from '@/lib/format';
 import { color, space, tap } from '@/theme';
 
@@ -46,10 +47,10 @@ export function SourceKind({ source }: { source: Note['source'] }) {
 export const proposalLabel = (p: Proposal) =>
   p.needsManualCategory ? copy.common.categoryNeeded : categoryName[p.category];
 
-export function ProposalStatus({ proposal, onReview }: { proposal: Proposal; onReview: () => void }) {
+export function ProposalStatus({ proposal, onReview }: { proposal: Proposal; onReview?: () => void }) {
   const kind = kindOf(proposal.status);
   const pill = <StatusPill kind={kind} label={`${proposalLabel(proposal)} · ${copy.status[kind]}`} />;
-  if (proposal.status !== 'pending') return <View style={styles.fixedChip}>{pill}</View>;
+  if (proposal.status !== 'pending' || !onReview) return <View style={styles.fixedChip}>{pill}</View>;
   return (
     <Press onPress={onReview} accessibilityLabel={copy.patient.reviewLabel(proposalLabel(proposal), proposal.text)} style={styles.chip}>
       {pill}
@@ -57,7 +58,7 @@ export function ProposalStatus({ proposal, onReview }: { proposal: Proposal; onR
   );
 }
 
-type FullProps = { note: Note; author: string; last: boolean; onReview: (proposalId: string) => void };
+type FullProps = { note: Note; author: string; last: boolean; onReview?: (proposalId: string) => void };
 
 export function FullNoteRow({ note, author, last, onReview }: FullProps) {
   return (
@@ -73,9 +74,10 @@ export function FullNoteRow({ note, author, last, onReview }: FullProps) {
           <LanguageTag label={languageName[note.language]} />
           {note.syncStatus === 'local' ? <SyncPill status="local" /> : null}
         </View>
+        <NoteTranslation note={note} />
         {note.proposals.length > 0 ? (
           <View style={styles.statuses}>
-            {note.proposals.map((p) => <ProposalStatus key={p.id} proposal={p} onReview={() => onReview(p.id)} />)}
+            {note.proposals.map((p) => <ProposalStatus key={p.id} proposal={p} onReview={onReview && (() => onReview(p.id))} />)}
           </View>
         ) : null}
       </View>

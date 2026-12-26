@@ -1,20 +1,21 @@
 import { useRouter } from 'expo-router';
-import { ClipboardList, Search, X } from '@/components/icons';
+import { ClipboardList, Lock, Search, X } from '@/components/icons';
 import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, SectionList, StyleSheet, TextInput, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { LogEntry } from '@/components/patient/LogEntry';
-import { AppText, BrandHeader, ChoiceChips, EmptyState, Press, Screen, TextButton } from '@/components/ui';
+import { AppText, BrandHeader, ChoiceChips, EmptyState, InfoNote, Press, Screen, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { announce } from '@/lib/a11y';
 import { groupByDay } from '@/lib/format';
 import { buildLog, type LogFilter } from '@/lib/logFilter';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
+import { useOrganization } from '@/store/useSession';
 import { useOnTabReselect } from '@/store/useTabReselect';
 import { color, radius, space, tap, type } from '@/theme';
 
-const filters = (['all', 'mine', 'review', 'unsynced'] as const).map((value) => ({ value, label: copy.log.filters[value] }));
+const filters = (['all', 'notes', 'activity', 'mine', 'review', 'unsynced'] as const).map((value) => ({ value, label: copy.log.filters[value] }));
 
 export default function CentralLog() {
   const router = useRouter();
@@ -23,6 +24,8 @@ export default function CentralLog() {
   const patients = useAppStore((s) => s.patients);
   const nurses = useAppStore((s) => s.nurses);
   const handovers = useAppStore((s) => s.handovers);
+  const audit = useAppStore((s) => s.audit);
+  const home = useOrganization();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<LogFilter>('all');
   const inset = useNavInset();
@@ -30,10 +33,10 @@ export default function CentralLog() {
   useOnTabReselect('/log', () => list.current?.scrollTo({ y: 0 }));
 
   const items = useMemo(
-    () => buildLog({ notes, patients, nurses, handovers, assignedIds: nurse.assignedPatientIds }, filter, query),
-    [notes, patients, nurses, handovers, nurse, filter, query],
+    () => buildLog({ notes, patients, nurses, handovers, audit, assignedIds: nurse.assignedPatientIds }, filter, query),
+    [notes, patients, nurses, handovers, audit, nurse, filter, query],
   );
-  const sections = useMemo(() => groupByDay(items, (i) => i.note.timestamp), [items]);
+  const sections = useMemo(() => groupByDay(items, (i) => i.at), [items]);
   const q = query.trim();
   const narrowed = q !== '' || filter !== 'all';
 
@@ -79,7 +82,7 @@ export default function CentralLog() {
     >
       <SectionList
         sections={sections}
-        keyExtractor={(i) => i.note.id}
+        keyExtractor={(i) => i.id}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         stickySectionHeadersEnabled={false}
@@ -100,7 +103,8 @@ export default function CentralLog() {
             >
               <ChoiceChips role="button" options={filters} value={filter} onChange={setFilter} />
             </ScrollView>
-            {narrowed ? <AppText variant="caption" tone="muted">{copy.log.count(items.length)}</AppText> : null}
+            <InfoNote icon={Lock} text={copy.confidential.log(home.name)} />
+            {narrowed ? <AppText variant="caption" tone="muted" style={styles.count}>{copy.log.count(items.length)}</AppText> : null}
           </>
         )}
         contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: radius.curve, paddingBottom: inset }}
@@ -118,5 +122,6 @@ const styles = StyleSheet.create({
   clear: { width: tap.min, height: tap.min, alignItems: 'center', justifyContent: 'center' },
   filters: { flexGrow: 0, flexShrink: 0, marginHorizontal: -space.lg },
   chips: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm },
+  count: { paddingTop: space.md },
   day: { paddingTop: space.xl, paddingBottom: space.lg },
 });

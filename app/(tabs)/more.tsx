@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { ArrowLeftRight, Check, CloudOff, History, type LucideIcon, RotateCcw, UsersRound } from '@/components/icons';
+import { ArrowLeftRight, Check, CloudOff, History, LogOut, type LucideIcon, RotateCcw, UsersRound } from '@/components/icons';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useNavInset } from '@/components/nav/useNavInset';
@@ -12,6 +12,7 @@ import { haptics } from '@/lib/haptics';
 import { useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useOnTabReselect } from '@/store/useTabReselect';
+import { useOrganization, useSession } from '@/store/useSession';
 import { showToast } from '@/store/useToast';
 import { color, space } from '@/theme';
 
@@ -26,6 +27,7 @@ export default function More() {
   const { setOffline, switchNurse, resetData } = useAppStore.getState();
   const [picking, setPicking] = useState(false);
   const [resetting, setResetting] = useState(false);
+  const home = useOrganization();
   const inset = useNavInset();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   useOnTabReselect('/more', () => scroll.current?.scrollTo({ y: 0 }));
@@ -43,7 +45,7 @@ export default function More() {
           big
           eyebrow={copy.more.title}
           title={firstName(nurse.name)}
-          subtitle={spoken(nurse)}
+          subtitle={home.name}
           end={(
             <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile}>
               <Avatar name={nurse.name} size={48} />
@@ -88,6 +90,12 @@ export default function More() {
             <Row icon={History} label={copy.more.audit} onPress={() => router.push('/audit')} end={<Chevron />} />
             <View style={styles.line} />
             <Row icon={RotateCcw} label={copy.more.reset} hint={copy.more.resetHint} tone="critical" onPress={() => setResetting(true)} />
+          </View>
+        </View>
+        <View style={styles.section}>
+          <SectionTitle>{copy.more.account}</SectionTitle>
+          <View style={cardStyle()}>
+            <Row icon={LogOut} label={copy.auth.signOut} onPress={() => useSession.getState().signOut()} />
           </View>
         </View>
         <View>

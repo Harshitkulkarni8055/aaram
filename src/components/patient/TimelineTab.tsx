@@ -12,7 +12,7 @@ import { HandoverCard } from './HandoverCard';
 import { FullNoteRow } from './NoteCard';
 import { ConfirmSheet, type ProposalRef } from './NoteSheets';
 
-export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverview: () => void }) {
+export function TimelineTab({ patient, canEdit, onOverview }: { patient: Patient; canEdit: boolean; onOverview: () => void }) {
   const notes = useAppStore((s) => s.notes);
   const handovers = useAppStore((s) => s.handovers);
   const nameOf = useNurseName();
@@ -31,14 +31,14 @@ export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverv
 
   return (
     <View style={styles.sections}>
-      <HandoverCard patient={patient} onReview={setConfirming} onOverview={onOverview} />
+      <HandoverCard patient={patient} canEdit={canEdit} onReview={setConfirming} onOverview={onOverview} />
       {groups.length === 0 ? <EmptyState icon={NotebookPen} title={copy.patient.noNotes(firstName(patient.name))} /> : null}
       {groups.map((g) => (
         <View key={g.title} style={styles.gap}>
           <SectionTitle>{g.title}</SectionTitle>
           <View>
             {g.data.map((n, i) => (
-              <FullNoteRow key={n.id} last={i === g.data.length - 1} note={n} author={nameOf(n.authorId)} onReview={(proposalId) => setConfirming({ noteId: n.id, proposalId })} />
+              <FullNoteRow key={n.id} last={i === g.data.length - 1} note={n} author={nameOf(n.authorId)} onReview={canEdit ? (proposalId) => setConfirming({ noteId: n.id, proposalId }) : undefined} />
             ))}
           </View>
         </View>
@@ -54,7 +54,9 @@ export function TimelineTab({ patient, onOverview }: { patient: Patient; onOverv
               <AppText key={h.id}>
                 {h.acknowledgedBy
                   ? copy.patient.historyDone(formatStampInline(h.shiftEndAt), firstName(nameOf(h.acknowledgedBy)))
-                  : copy.patient.historyOpen(formatStampInline(h.shiftEndAt))}
+                  : h.rejectedBy
+                    ? copy.patient.historyRejected(formatStampInline(h.shiftEndAt), firstName(nameOf(h.rejectedBy)))
+                    : copy.patient.historyOpen(formatStampInline(h.shiftEndAt))}
               </AppText>
             ))}
           </Card>

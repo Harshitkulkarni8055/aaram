@@ -55,9 +55,6 @@ type Named = { name: string; room: string | null };
 // The room appears only after a nurse has added it.
 export const withRoom = (p: Named) => (p.room ? `${p.name}, ${p.room}` : p.name);
 
-// For a patient the nurse has no access to: enough to tell two apart, no name.
-export const maskedName = (p: Named) => p.room ?? `Patient ${initials(p.name)}`;
-
 export const firstName = (name: string) => name.split(' ')[0];
 
 export const initials = (name: string) =>

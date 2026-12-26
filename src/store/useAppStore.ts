@@ -3,20 +3,27 @@ import { buildSeed } from '@/data/mock';
 import type {
   AuditEntry, Category, Decision, Draft, Handover, HandoverRequest, Language, Note, Nurse, Patient, Visitor,
 } from '@/data/types';
-import { moveAssignment, openHandover } from '@/lib/handover';
+import { canReject, isOpen, moveAssignment, openHandover } from '@/lib/handover';
 import { makeId } from '@/lib/id';
 
 export type VisitorInput = {
   patientId: string; name: string; relationship: string; visitPurpose: string;
   consentGiven: boolean; photoUri: string | null; voiceUri: string | null; voiceMs: number;
+  promptLanguage: Language;
 };
 
-type State = {
+// Everything one home owns. Only the signed-in person's home is ever in the store.
+type OrgData = {
   nurses: Nurse[]; patients: Patient[]; notes: Note[]; handovers: Handover[]; requests: HandoverRequest[]; visitors: Visitor[];
-  audit: AuditEntry[]; currentNurseId: string; offline: boolean; draft: Draft | null;
+  audit: AuditEntry[];
+};
+
+type State = OrgData & {
+  orgId: string; currentNurseId: string; offline: boolean; draft: Draft | null;
 };
 
 type Actions = {
+  openHome: (orgId: string, nurseId: string, language: Language, joining?: Nurse) => void;
   startDraft: (patientId: string, source: Draft['source'], language: Language) => void;
   updateDraft: (patch: Partial<Draft>) => void;
   clearDraft: () => void;
@@ -27,6 +34,7 @@ type Actions = {
   undoAcknowledgeHandover: (id: string) => void;
   handOver: (patientIds: string[], toId: string, message: string) => string[];
   undoHandOver: (ids: string[]) => void;
+  rejectHandover: (id: string) => boolean;
   requestHandover: (patientId: string) => void;
   setRoom: (patientId: string, room: string) => void;
   addVisitor: (input: VisitorInput) => void;
@@ -37,9 +45,14 @@ type Actions = {
   resetData: () => void;
 };
 
-const freshState = (): State => ({
-  ...buildSeed(Date.now()), audit: [], currentNurseId: 'n1', offline: false, draft: null,
+const freshState = (orgId: string, currentNurseId: string): State => ({
+  ...buildSeed(Date.now(), orgId), orgId, currentNurseId, offline: false, draft: null,
 });
+
+// The other homes, set aside while someone else is signed in. A backend will replace this.
+const parked = new Map<string, OrgData>();
+const orgDataOf = ({ nurses, patients, notes, handovers, requests, visitors, audit }: State): OrgData =>
+  ({ nurses, patients, notes, handovers, requests, visitors, audit });
 
 export const useAppStore = create<State & Actions>()((set, get) => {
   const isAssigned = (s: State, patientId: string) =>
@@ -57,7 +70,18 @@ export const useAppStore = create<State & Actions>()((set, get) => {
     });
 
   return {
-    ...freshState(),
+    ...freshState('org1', 'n1'),
+
+    // Runs after sign-in. Loads that home, adds a new member, and puts the chosen language first.
+    openHome: (orgId, nurseId, language, joining) => set((s) => {
+      if (s.orgId !== orgId) parked.set(s.orgId, orgDataOf(s));
+      const home = s.orgId === orgId ? orgDataOf(s) : parked.get(orgId) ?? buildSeed(Date.now(), orgId);
+      const staff = joining ? [...home.nurses, joining] : home.nurses;
+      return {
+        ...home, orgId, currentNurseId: nurseId, draft: null, offline: false,
+        nurses: staff.map((n) => (n.id === nurseId ? { ...n, languages: [language, ...n.languages.filter((l) => l !== language)] } : n)),
+      };
+    }),
 
     startDraft: (patientId, source, language) =>
       set({ draft: { patientId, source, language, text: '', isSampleTranscript: false, proposals: [] } }),
@@ -111,7 +135,7 @@ export const useAppStore = create<State & Actions>()((set, get) => {
 
     acknowledgeHandover: (id) => set((s) => {
       const h = s.handovers.find((x) => x.id === id);
-      if (!h || h.acknowledgedAt !== null || !isAssigned(s, h.patientId)) return s;
+      if (!h || !isOpen(h) || !isAssigned(s, h.patientId)) return s;
       return {
         handovers: s.handovers.map((x) =>
           x.id === id ? { ...x, acknowledgedBy: s.currentNurseId, acknowledgedAt: Date.now() } : x),
@@ -135,7 +159,7 @@ export const useAppStore = create<State & Actions>()((set, get) => {
       if (moving.length === 0 || toId === s.currentNurseId || !s.nurses.some((n) => n.id === toId)) return [];
       const added = moving.map((patientId): Handover => ({
         id: makeId('h'), patientId, shiftEndAt: Date.now(), acknowledgedBy: null, acknowledgedAt: null,
-        fromId: s.currentNurseId, message: message.trim(),
+        fromId: s.currentNurseId, message: message.trim(), rejectedBy: null, rejectedAt: null, returned: false,
       }));
       set({
         nurses: moveAssignment(s.nurses, moving, toId),
@@ -148,14 +172,35 @@ export const useAppStore = create<State & Actions>()((set, get) => {
 
     // Only the nurse who handed over can take it back, and only before it is acknowledged.
     undoHandOver: (ids) => set((s) => {
-      const back = s.handovers.filter((h) => ids.includes(h.id) && h.fromId === s.currentNurseId && h.acknowledgedAt === null);
+      const back = s.handovers.filter((h) => ids.includes(h.id) && h.fromId === s.currentNurseId && !h.returned && isOpen(h));
       if (back.length === 0) return s;
       return {
         nurses: moveAssignment(s.nurses, back.map((h) => h.patientId), s.currentNurseId),
         handovers: s.handovers.filter((h) => !back.includes(h)),
-        audit: [...s.audit, ...back.map((h) => entry(s, 'reject', 'handover', h.id, h.patientId))],
+        audit: [...s.audit, ...back.map((h) => entry(s, 'withdraw', 'handover', h.id, h.patientId))],
       };
     }),
+
+    // The patient goes back to the nurse who handed over, as a new handover they must acknowledge.
+    // So the patient always has a nurse, and that nurse sees on Home that it came back.
+    rejectHandover: (id) => {
+      const s = get();
+      const h = s.handovers.find((x) => x.id === id);
+      const from = s.nurses.find((n) => n.id === h?.fromId);
+      if (!h || !from || !isAssigned(s, h.patientId) || !canReject(h, s.currentNurseId)) return false;
+      const now = Date.now();
+      const back: Handover = {
+        id: makeId('h'), patientId: h.patientId, shiftEndAt: now, acknowledgedBy: null, acknowledgedAt: null,
+        fromId: s.currentNurseId, message: '', rejectedBy: null, rejectedAt: null, returned: true,
+      };
+      set({
+        nurses: moveAssignment(s.nurses, [h.patientId], from.id),
+        handovers: [...s.handovers.map((x) => (x.id === id ? { ...x, rejectedBy: s.currentNurseId, rejectedAt: now } : x)), back],
+        requests: s.requests.filter((r) => !(r.patientId === h.patientId && r.byId === from.id)),
+        audit: [...s.audit, entry(s, 'reject', 'handover', id, h.patientId)],
+      });
+      return true;
+    },
 
     requestHandover: (patientId) => set((s) => {
       const asked = s.requests.some((r) => r.patientId === patientId && r.byId === s.currentNurseId);
@@ -217,6 +262,12 @@ export const useAppStore = create<State & Actions>()((set, get) => {
     }),
 
     switchNurse: (id) => set((s) => (s.nurses.some((n) => n.id === id) ? { currentNurseId: id, draft: null } : s)),
-    resetData: () => set(freshState()),
+    // People who signed up stay, without patients, so nobody is locked out of their own session.
+    resetData: () => set((s) => {
+      const fresh = freshState(s.orgId, s.currentNurseId);
+      const joined = s.nurses.filter((n) => !fresh.nurses.some((f) => f.id === n.id)).map((n) => ({ ...n, assignedPatientIds: [] }));
+      const nurses = [...fresh.nurses, ...joined].map((n) => ({ ...n, languages: s.nurses.find((o) => o.id === n.id)?.languages ?? n.languages }));
+      return { ...fresh, nurses };
+    }),
   };
 });

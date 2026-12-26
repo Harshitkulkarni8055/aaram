@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDay, formatFull, formatStamp, formatStampInline, formatTime, formatTimer, maskedName, withRoom } from './format';
+import { formatDay, formatFull, formatStamp, formatStampInline, formatTime, formatTimer, withRoom } from './format';
 
 const at = (y: number, m: number, d: number, h: number, min: number) => new Date(y, m - 1, d, h, min).getTime();
 const now = at(2026, 12, 24, 21, 40);
@@ -26,7 +26,5 @@ describe('format', () => {
   it('shows a room only once a nurse has added it', () => {
     expect(withRoom({ name: 'Venkat Rao', room: null })).toBe('Venkat Rao');
     expect(withRoom({ name: 'Venkat Rao', room: 'Room 12' })).toBe('Venkat Rao, Room 12');
-    expect(maskedName({ name: 'Venkat Rao', room: null })).toBe('Patient VR');
-    expect(maskedName({ name: 'Venkat Rao', room: 'Room 12' })).toBe('Room 12');
   });
 });

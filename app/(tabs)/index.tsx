@@ -157,7 +157,7 @@ type ItemProps = { item: AttentionItem; onPress: () => void };
 
 function describe(item: AttentionItem, asker: string) {
   const category = item.kind === 'flag' ? proposalLabel(item.fact.proposal) : '';
-  const title = item.kind === 'handover' ? copy.home.handover : item.kind === 'request' ? copy.home.request(asker) : copy.status.pending;
+  const title = item.kind === 'handover' ? (item.returned ? copy.home.returned : copy.home.handover) : item.kind === 'request' ? copy.home.request(asker) : copy.status.pending;
   const label = item.kind === 'handover'
     ? copy.home.handoverLabel(withRoom(item.patient))
     : category ? copy.home.flagLabel(item.patient.name, category) : `${title}, ${item.patient.name}`;

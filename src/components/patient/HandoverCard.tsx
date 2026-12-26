@@ -1,11 +1,11 @@
 import { CircleCheck } from '@/components/icons';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { AppText, HeadedCard, NoteText, PrimaryButton, Rail, TextButton } from '@/components/ui';
+import { AppText, AskSheet, HeadedCard, NoteText, PrimaryButton, Rail, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import type { Note, Patient, Proposal } from '@/data/types';
 import { pendingFacts } from '@/lib/facts';
-import { changesSince, lastAcknowledged, openHandover, sinceForPatient } from '@/lib/handover';
+import { canReject, changesSince, lastAcknowledged, openHandover, sinceForPatient } from '@/lib/handover';
 import { firstName, formatStampInline } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useNurseName } from '@/store/selectors';
@@ -17,12 +17,14 @@ import type { ProposalRef } from './NoteSheets';
 
 const LIMIT = 5;
 type Row = { note: Note; proposal?: Proposal };
-type Props = { patient: Patient; onReview: (ref: ProposalRef) => void; onOverview: () => void };
+type Props = { patient: Patient; canEdit: boolean; onReview: (ref: ProposalRef) => void; onOverview: () => void };
 
-export function HandoverCard({ patient, onReview, onOverview }: Props) {
+export function HandoverCard({ patient, canEdit, onReview, onOverview }: Props) {
   const notes = useAppStore((s) => s.notes);
   const handovers = useAppStore((s) => s.handovers);
-  const { acknowledgeHandover, undoAcknowledgeHandover } = useAppStore.getState();
+  const nurseId = useAppStore((s) => s.currentNurseId);
+  const [rejecting, setRejecting] = useState(false);
+  const { acknowledgeHandover, undoAcknowledgeHandover, rejectHandover } = useAppStore.getState();
   const nameOf = useNurseName();
 
   const since = sinceForPatient(handovers, patient.id);
@@ -48,6 +50,14 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
     showToast(copy.patient.acknowledgedToast, () => undoAcknowledgeHandover(waiting.id));
   };
 
+  const sender = firstName(nameOf(waiting?.fromId ?? null));
+  const reject = () => {
+    setRejecting(false);
+    if (!waiting || !rejectHandover(waiting.id)) return;
+    haptics.success();
+    showToast(copy.patient.rejectedToast(firstName(patient.name), sender));
+  };
+
   return (
     <HeadedCard
       tint={waiting ? color.highlight : color.soft}
@@ -59,7 +69,7 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
           </View>
           {waiting?.fromId ? (
             <View>
-              <AppText variant="bodyStrong">{copy.patient.from(firstName(nameOf(waiting.fromId)))}</AppText>
+              <AppText variant="bodyStrong">{waiting.returned ? copy.patient.returnedBy(sender) : copy.patient.from(sender)}</AppText>
               {waiting.message ? <AppText>{waiting.message}</AppText> : null}
             </View>
           ) : null}
@@ -80,17 +90,31 @@ export function HandoverCard({ patient, onReview, onOverview }: Props) {
             <Rail key={proposal?.id ?? note.id} last={i === shown.length - 1} waiting={proposal?.status === 'pending'}>
               <NoteText text={proposal?.text ?? note.originalText} language={note.language} />
               {proposal ? (
-                <ProposalStatus proposal={proposal} onReview={() => onReview({ noteId: note.id, proposalId: proposal.id })} />
+                <ProposalStatus proposal={proposal} onReview={canEdit ? () => onReview({ noteId: note.id, proposalId: proposal.id }) : undefined} />
               ) : null}
             </Rail>
           ))}
         </View>
       )}
       {rows.length > LIMIT ? <AppText variant="bodyStrong" tone="muted">{copy.patient.seeBelow}</AppText> : null}
-      {waiting ? (
-        <PrimaryButton label={copy.patient.acknowledge} a11yLabel={copy.patient.acknowledgeLabel(patient.name)} onPress={acknowledge} />
+      {waiting && canEdit ? (
+        <View>
+          <PrimaryButton label={copy.patient.acknowledge} a11yLabel={copy.patient.acknowledgeLabel(patient.name)} onPress={acknowledge} />
+          {canReject(waiting, nurseId) ? (
+            <TextButton small tone="muted" label={copy.patient.reject} a11yLabel={copy.patient.rejectLabel(patient.name)} onPress={() => setRejecting(true)} />
+          ) : null}
+        </View>
       ) : null}
-      {!waiting && done?.acknowledgedAt && stillPending > 0 ? (
+      <AskSheet
+        visible={rejecting}
+        title={copy.patient.rejectTitle}
+        body={copy.patient.rejectBody(firstName(patient.name), sender)}
+        keepLabel={copy.patient.keepHandover}
+        actionLabel={copy.patient.reject}
+        onKeep={() => setRejecting(false)}
+        onAction={reject}
+      />
+      {canEdit && !waiting && done?.acknowledgedAt && stillPending > 0 ? (
         <View style={styles.row}>
           <AppText style={styles.flex}>{copy.patient.stillPending(stillPending)}</AppText>
           <TextButton label={copy.patient.review} onPress={onOverview} />

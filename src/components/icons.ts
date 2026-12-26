@@ -27,6 +27,7 @@ export { default as Image } from 'lucide-react-native/icons/image';
 export { default as Info } from 'lucide-react-native/icons/info';
 export { default as Keyboard } from 'lucide-react-native/icons/keyboard';
 export { default as Lock } from 'lucide-react-native/icons/lock';
+export { default as LogOut } from 'lucide-react-native/icons/log-out';
 export { default as Mic } from 'lucide-react-native/icons/mic';
 export { default as NotebookPen } from 'lucide-react-native/icons/notebook-pen';
 export { default as Pause } from 'lucide-react-native/icons/pause';

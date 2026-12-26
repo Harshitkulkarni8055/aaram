@@ -90,8 +90,10 @@ export function BrandHeader({ title, big = false, eyebrow, subtitle, start, end,
 }
 
 // One step on a timeline: a dot or a face, a line down to the next one, and the content. An orange dot is waiting for a nurse.
-// Beside a face, the content sits in a white bubble.
-export function Rail({ children, node, waiting = false, last = false }: { children: ReactNode; node?: ReactNode; waiting?: boolean; last?: boolean }) {
+// Beside a face, the content sits in a white bubble, unless it is `bare`.
+type RailProps = { children: ReactNode; node?: ReactNode; waiting?: boolean; last?: boolean; bare?: boolean };
+
+export function Rail({ children, node, waiting = false, last = false, bare = false }: RailProps) {
   return (
     <View style={styles.rail}>
       <View style={[styles.track, !!node && styles.trackWide]}>
@@ -101,7 +103,7 @@ export function Rail({ children, node, waiting = false, last = false }: { childr
         {last ? null : <View style={styles.thread} />}
       </View>
       <View style={[styles.flexText, node ? styles.bubbleStep : last ? null : styles.step]}>
-        {node ? <View style={[styles.card, styles.bubble]}>{children}</View> : children}
+        {node && !bare ? <View style={[styles.card, styles.bubble]}>{children}</View> : children}
       </View>
     </View>
   );
@@ -166,10 +168,10 @@ export function SectionTitle({ children }: { children: string }) {
   return <AppText variant="section" accessibilityRole="header">{children}</AppText>;
 }
 
-export function InfoNote({ text }: { text: string }) {
+export function InfoNote({ text, icon: Icon = Info }: { text: string; icon?: LucideIcon }) {
   return (
     <View style={styles.info}>
-      <Info size={24} strokeWidth={2} color={color.info} />
+      <Icon size={24} strokeWidth={2} color={color.info} />
       <AppText tone="info" style={styles.flexText}>{text}</AppText>
     </View>
   );

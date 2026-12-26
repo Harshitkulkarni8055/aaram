@@ -7,10 +7,10 @@ import { type PatientTab, SegmentedTabs } from '@/components/patient/SegmentedTa
 import { TimelineTab } from '@/components/patient/TimelineTab';
 import { AskHandover } from '@/components/patient/AskHandover';
 import { PatientHeader } from '@/components/patient/PatientHeader';
-import { Avatar, BrandHeader, EmptyState, NotFound, Press, Screen, underHeader } from '@/components/ui';
+import { Avatar, BrandHeader, InfoNote, NotFound, Press, Screen, underHeader } from '@/components/ui';
 import { PeopleTab } from '@/components/visitor/PeopleTab';
 import { copy } from '@/constants/copy';
-import { firstName, maskedName } from '@/lib/format';
+import { firstName } from '@/lib/format';
 import { holderOf } from '@/lib/handover';
 import { useLeave } from '@/lib/useLeave';
 import { useCurrentNurse } from '@/store/selectors';
@@ -27,6 +27,7 @@ export default function PatientDetail() {
   const inset = useNavInset();
   if (!patient) return <NotFound />;
 
+  // Everyone in the home can read a record. Only the assigned nurse can change it.
   const assigned = nurse.assignedPatientIds.includes(patient.id);
   const tabs: PatientTab[] = patient.isDementia ? ['overview', 'timeline', 'people'] : ['overview', 'timeline'];
   const current = tabs.find((t) => t === tab) ?? 'overview';
@@ -36,37 +37,37 @@ export default function PatientDetail() {
     <Screen
       header={(
         <BrandHeader
-          title={assigned ? patient.name : maskedName(patient)}
-          subtitle={assigned ? [copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(' · ') : undefined}
+          title={patient.name}
+          subtitle={[copy.patient.age(patient.age), patient.isDementia ? copy.common.dementia : null, patient.room].filter(Boolean).join(' · ')}
           start={(
             <Press onPress={leave} accessibilityLabel={copy.common.back} style={styles.back}>
               <ChevronLeft size={28} strokeWidth={2} color={color.onBrand} />
             </Press>
           )}
-          end={assigned ? <Avatar name={patient.name} size={64} photoUri={patient.photoUri} /> : null}
+          end={<Avatar name={patient.name} size={64} photoUri={patient.photoUri} />}
         >
-          {assigned ? <SegmentedTabs tabs={tabs} value={current} onChange={show} /> : null}
+          <SegmentedTabs tabs={tabs} value={current} onChange={show} />
         </BrandHeader>
       )}
     >
-      {assigned ? (
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: inset }]}>
-          {current === 'overview' ? <PatientHeader patient={patient} /> : null}
-          {current === 'overview' ? <OverviewTab patient={patient} /> : null}
-          {current === 'timeline' ? <TimelineTab patient={patient} onOverview={() => show('overview')} /> : null}
-          {current === 'people' ? <PeopleTab patient={patient} /> : null}
-        </ScrollView>
-      ) : (
-        <View style={styles.content}>
-          <EmptyState icon={Lock} title={maskedName(patient)} body={copy.restricted(firstName(holder?.name ?? ''))} />
-          <AskHandover patient={patient} />
-        </View>
-      )}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: inset }]}>
+        {assigned ? null : (
+          <View style={styles.reading}>
+            <InfoNote icon={Lock} text={copy.confidential.patient(firstName(holder?.name ?? ''))} />
+            <AskHandover patient={patient} />
+          </View>
+        )}
+        {current === 'overview' ? <PatientHeader patient={patient} canEdit={assigned} /> : null}
+        {current === 'overview' ? <OverviewTab patient={patient} canEdit={assigned} /> : null}
+        {current === 'timeline' ? <TimelineTab patient={patient} canEdit={assigned} onOverview={() => show('overview')} /> : null}
+        {current === 'people' ? <PeopleTab patient={patient} canEdit={assigned} /> : null}
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   back: { width: tap.min, height: tap.min, marginLeft: -space.md, marginRight: -space.sm, alignItems: 'center', justifyContent: 'center' },
+  reading: { gap: space.md },
   content: { paddingHorizontal: space.lg, paddingTop: underHeader, gap: space.xxl },
 });

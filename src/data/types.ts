@@ -5,11 +5,17 @@ export type Language = 'en-IN' | 'hi-IN' | 'te-IN';
 export type Decision = 'pending' | 'accepted' | 'rejected';
 export type SyncStatus = 'local' | 'synced';
 
-export type Nurse = { id: string; name: string; languages: Language[]; assignedPatientIds: string[] };
+// Staff join with the exact name and ID of their home. A person belongs to one organization.
+export type Organization = { id: string; name: string; code: string };
+export type Role = 'nurse' | 'caretaker';
+
+// The first language is the one the person prefers. They choose it each time they sign in.
+export type Nurse = { id: string; name: string; role: Role; languages: Language[]; assignedPatientIds: string[] };
 
 export type Patient = {
   id: string; name: string; room: string | null; age: number;
   photoUri: string | null; isDementia: boolean; communicationNeeds: string[];
+  language: Language; // the one the patient knows best
 };
 
 export type Proposal = {
@@ -27,6 +33,8 @@ export type Handover = {
   id: string; patientId: string; shiftEndAt: number;
   acknowledgedBy: string | null; acknowledgedAt: number | null;
   fromId: string | null; message: string;
+  rejectedBy: string | null; rejectedAt: number | null;
+  returned: boolean; // came back because the other nurse rejected it, so it cannot be rejected again
 };
 
 // A nurse without access asks the assigned nurse to hand a patient over.
@@ -36,11 +44,12 @@ export type Visitor = {
   id: string; patientId: string; name: string; relationship: string; visitPurpose: string;
   visitedAt: number; consentGiven: true; consentRecordedBy: string; photoUri: string | null;
   voiceUri: string | null; voiceMs: number;
+  promptLanguage: Language; // what the patient hears the reminder in
 };
 
 export type AuditEntry = {
   id: string; timestamp: number; actorId: string;
-  action: 'create' | 'edit' | 'confirm' | 'reject' | 'acknowledge' | 'undo' | 'sync';
+  action: 'create' | 'edit' | 'confirm' | 'reject' | 'acknowledge' | 'undo' | 'sync' | 'withdraw';
   entity: 'note' | 'proposal' | 'handover' | 'visitor' | 'request' | 'room'; entityId: string; patientId: string;
 };
 

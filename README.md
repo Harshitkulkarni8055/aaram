@@ -7,13 +7,14 @@ A nursing handover app for Indian old age homes. A nurse opens it at the start o
 ## What it does
 
 - **Home** puts unacknowledged handovers and items that need confirmation first.
-- **Quick Note** records a typed or simulated voice note in English, Hindi or Telugu. Notes are never translated or reworded.
+- **Quick Note** records a typed or simulated voice note in English, Hindi or Telugu. The original words always stay on screen. Notes in another language offer to switch to the reader's preferred one, but no translation service is connected yet.
 - **Patient pages** show confirmed facts, a timeline and, for dementia patients, familiar visitors with a photo and an optional voice message.
-- **Hand over** moves patients to another nurse. A nurse without access can ask for a handover from the Central Log.
-- **Central Log** lists every note and hides the details of patients who are not assigned to the current nurse.
+- **Sign in and create account** ask for the care home's name and ID. Staff see only their own home.
+- **Hand over** moves patients to another nurse, who can acknowledge or reject it. Any nurse can ask for a handover.
+- **Central Log** is a timeline of every note and activity in the home. All its staff can read it; only the assigned nurse can change a record.
 - Notes are sorted by simple keyword rules. Nothing counts as a fact until a nurse confirms it.
 
-There is no backend, login, network access or AI. The microphone records only visitor voice messages, after consent. Note recording is still simulated: there the microphone only moves the waves, and nothing is saved. Data lives in memory and resets when the app restarts.
+There is no backend, network access or AI. The login is a front-end placeholder: accounts live in memory, passwords are not protected and the token is not signed, so do not use a real password. The microphone records only visitor voice messages, after consent. Note recording is still simulated: there the microphone only moves the waves, and nothing is saved. Data lives in memory and resets when the app restarts.
 
 ## Run it
 
@@ -28,7 +29,14 @@ npx expo start
 
 Scan the QR code with Expo Go on Android, or with the Camera app on iPhone.
 
-To switch nurse, turn on offline mode or reset the demo data, open **More**.
+To sign in, tap **Fill in demo details**, or use one of these with the password `aaram-demo`:
+
+| Email | Organization name | Organization ID |
+|---|---|---|
+| `asha@example.com`, `lakshmi@example.com`, `daniel@example.com` | Aaram Care Home | `AARAM-2026` |
+| `farah@example.com` | Shanti Nivas | `SHANTI-2026` |
+
+To switch nurse without signing out, turn on offline mode or reset the demo data, open **More**.
 
 ## Check it
 

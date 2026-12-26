@@ -42,10 +42,10 @@ export function SecondaryButton({ label, onPress, disabled = false, icon: Icon, 
   );
 }
 
-export function TextButton({ label, onPress, a11yLabel, style, tone = 'primary' }: Props & { tone?: keyof typeof color }) {
+export function TextButton({ label, onPress, a11yLabel, style, tone = 'primary', small = false }: Props & { tone?: keyof typeof color; small?: boolean }) {
   return (
     <Press onPress={onPress} accessibilityLabel={a11yLabel ?? label} style={[styles.text, style]}>
-      <AppText variant="bodyStrong" tone={tone}>{label}</AppText>
+      <AppText variant={small ? 'caption' : 'bodyStrong'} tone={tone}>{label}</AppText>
     </Press>
   );
 }

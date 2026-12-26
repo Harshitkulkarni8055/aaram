@@ -17,7 +17,7 @@ import { FactBlock } from './PatientCard';
 
 const refOf = (f: Fact): ProposalRef => ({ noteId: f.note.id, proposalId: f.proposal.id });
 
-export function OverviewTab({ patient }: { patient: Patient }) {
+export function OverviewTab({ patient, canEdit }: { patient: Patient; canEdit: boolean }) {
   const notes = useAppStore((s) => s.notes);
   const nameOf = useNurseName();
   const [confirming, setConfirming] = useState<ProposalRef | null>(null);
@@ -50,12 +50,14 @@ export function OverviewTab({ patient }: { patient: Patient }) {
               <AppText variant="caption">
                 {proposalLabel(f.proposal)} · {firstName(nameOf(f.note.authorId))}, {formatStampInline(f.note.timestamp)}
               </AppText>
-              <PrimaryButton
-                label={copy.patient.review}
-                a11yLabel={copy.patient.reviewLabel(proposalLabel(f.proposal), f.proposal.text)}
-                height={tap.min}
-                onPress={() => setConfirming(refOf(f))}
-              />
+              {canEdit ? (
+                <PrimaryButton
+                  label={copy.patient.review}
+                  a11yLabel={copy.patient.reviewLabel(proposalLabel(f.proposal), f.proposal.text)}
+                  height={tap.min}
+                  onPress={() => setConfirming(refOf(f))}
+                />
+              ) : null}
             </View>
           ))}
         </Card>

@@ -8,7 +8,7 @@ import { showToast } from '@/store/useToast';
 import { color, radius, space, tap, type } from '@/theme';
 
 // The room stays empty until a nurse writes it, in whatever words the team uses.
-export function PatientHeader({ patient }: { patient: Patient }) {
+export function PatientHeader({ patient, canEdit }: { patient: Patient; canEdit: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
 
   const save = () => {
@@ -17,13 +17,14 @@ export function PatientHeader({ patient }: { patient: Patient }) {
     showToast(copy.patient.roomSaved);
   };
 
+  if (!canEdit && !patient.room) return null;
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
         <View style={styles.flex}>
           <AppText tone={patient.room ? 'ink' : 'muted'}>{patient.room ?? copy.patient.room}</AppText>
         </View>
-        {draft === null ? (
+        {draft === null && canEdit ? (
           <TextButton
             label={patient.room ? copy.people.edit : copy.patient.addRoom}
             a11yLabel={patient.room ? copy.patient.changeRoom(patient.room) : copy.patient.addRoom}
@@ -31,7 +32,7 @@ export function PatientHeader({ patient }: { patient: Patient }) {
           />
         ) : null}
       </View>
-      {draft !== null ? (
+      {draft !== null && canEdit ? (
         <View style={styles.form}>
           <AppText variant="bodyStrong">{copy.patient.room}</AppText>
           <TextInput

@@ -11,7 +11,7 @@ import { color, radius, space, tap, type } from '@/theme';
 import { NursePrompt } from './NursePrompt';
 import { VoicePlayer } from './VoicePlayer';
 
-export function PeopleTab({ patient }: { patient: Patient }) {
+export function PeopleTab({ patient, canEdit }: { patient: Patient; canEdit: boolean }) {
   const router = useRouter();
   const visitors = useAppStore((s) => s.visitors);
   const [query, setQuery] = useState('');
@@ -66,15 +66,17 @@ export function PeopleTab({ patient }: { patient: Patient }) {
               a11yLabel={`${copy.people.prompt(firstName(patient.name))}, ${v.name}`}
               onPress={() => setPrompt(v)}
             />
-            <TextButton
-              label={v.photoUri ? copy.people.edit : copy.people.addPhoto}
-              a11yLabel={`${v.photoUri ? copy.people.edit : copy.people.addPhoto}, ${v.name}`}
-              onPress={() => edit(v)}
-            />
+            {canEdit ? (
+              <TextButton
+                label={v.photoUri ? copy.people.edit : copy.people.addPhoto}
+                a11yLabel={`${v.photoUri ? copy.people.edit : copy.people.addPhoto}, ${v.name}`}
+                onPress={() => edit(v)}
+              />
+            ) : null}
           </View>
         </Card>
       ))}
-      <SecondaryButton label={copy.people.add} icon={Plus} onPress={() => router.push(`/visitor/new?patientId=${patient.id}`)} />
+      {canEdit ? <SecondaryButton label={copy.people.add} icon={Plus} onPress={() => router.push(`/visitor/new?patientId=${patient.id}`)} /> : null}
       <AppText tone="muted">{copy.photoNotice}</AppText>
       <NursePrompt visitor={prompt} onClose={() => setPrompt(null)} />
     </View>

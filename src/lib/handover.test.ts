@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildSeed } from '@/data/mock';
 import { attentionItems, todoCount } from './facts';
 import { changesSince, holderOf, moveAssignment, sinceForPatient } from './handover';
-import { buildLog } from './logFilter';
+import { buildLog, type LogFilter } from './logFilter';
 
 const now = new Date(2026, 11, 24, 21, 40).getTime();
 const seed = buildSeed(now);
@@ -46,17 +46,26 @@ describe('handing over', () => {
 
 describe('buildLog', () => {
   const data = { ...seed, assignedIds: ['p1', 'p2'] };
-  it('masks unassigned patients', () => {
-    expect(buildLog(data, 'all', '').filter((i) => i.restricted)).toHaveLength(8);
-    expect(buildLog(data, 'mine', '')).toHaveLength(6);
+  const ids = (filter: LogFilter, query = '') => buildLog(data, filter, query).map((i) => i.id);
+  it('shows every note in the home, and marks whose patient it is', () => {
+    expect(ids('notes')).toHaveLength(seed.notes.length);
+    expect(buildLog(data, 'notes', '').filter((i) => i.mine)).toHaveLength(6);
+    expect(ids('notes', 'penicillin')).toEqual(['s8']);
+    expect(ids('notes', 'Venkat')).toEqual(['s7', 's8']);
   });
-  it('does not reveal hidden text or names through search', () => {
-    expect(buildLog(data, 'all', 'penicillin')).toEqual([]);
-    expect(buildLog(data, 'all', 'Venkat')).toEqual([]);
-    const roomed = { ...data, patients: data.patients.map((p) => (p.id === 'p3' ? { ...p, room: 'Room 12' } : p)) };
-    expect(buildLog(roomed, 'all', 'room 12')).toHaveLength(2);
+  it('merges notes and activity into one timeline, newest first', () => {
+    const all = buildLog(data, 'all', '');
+    expect(all).toHaveLength(ids('notes').length + ids('activity').length);
+    expect(all.every((item, i) => i === 0 || all[i - 1].at >= item.at)).toBe(true);
+    expect(all[0]).toMatchObject({ kind: 'activity', entry: { action: 'create', entity: 'handover' } });
+  });
+  it('joins flags confirmed together and leaves out syncing and writing', () => {
+    const activity = buildLog(data, 'activity', '');
+    const about = activity.filter((i) => i.kind === 'activity' && i.entry.entityId.startsWith('s1-'));
+    expect(about).toMatchObject([{ count: 2 }]);
+    expect(activity.some((i) => i.kind === 'activity' && i.entry.entity === 'note')).toBe(false);
   });
   it('combines search with the filter', () => {
-    expect(buildLog(data, 'review', 'RADIO').map((i) => i.note.id)).toEqual(['s1']);
+    expect(ids('review', 'RADIO')).toEqual(['s1']);
   });
 });

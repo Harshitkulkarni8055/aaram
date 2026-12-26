@@ -9,6 +9,7 @@ import { returnFocus } from '@/lib/a11y';
 import { formatFull } from '@/lib/format';
 import { useNurseName } from '@/store/selectors';
 import { space } from '@/theme';
+import { PromptText } from './PromptText';
 import { VoicePlayer } from './VoicePlayer';
 
 export function NursePrompt({ visitor, onClose }: { visitor: Visitor | null; onClose: () => void }) {
@@ -33,7 +34,7 @@ function Prompt({ visitor: v, onClose }: { visitor: Visitor; onClose: () => void
           photoUri={v.photoUri}
           a11yLabel={v.photoUri ? copy.people.photo(v.name, v.relationship) : copy.people.noPhoto(v.name)}
         />
-        <AppText variant="title" style={styles.centred}>{copy.people.promptText(v.name, v.relationship, v.visitPurpose)}</AppText>
+        <PromptText big language={v.promptLanguage} name={v.name} relationship={v.relationship} purpose={v.visitPurpose} />
         {v.voiceUri ? <View style={styles.voice}><VoicePlayer uri={v.voiceUri} ms={v.voiceMs} name={v.name} /></View> : null}
         <AppText tone="muted" style={styles.centred}>{copy.people.promptSource(nameOf(v.consentRecordedBy), formatFull(v.visitedAt))}</AppText>
       </ScrollView>

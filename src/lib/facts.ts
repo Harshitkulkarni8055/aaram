@@ -1,4 +1,5 @@
 import type { Category, Handover, HandoverRequest, Note, Patient, Proposal } from '@/data/types';
+import { isOpen } from './handover';
 
 export const needsConfirmation = (p: Proposal) => p.status === 'pending';
 
@@ -20,7 +21,7 @@ export const confirmedFacts = (notes: Note[], patientId: string, categories: Cat
   factsFor(notes, patientId, (p) => p.status === 'accepted' && categories.includes(p.category));
 
 export function todoCount(notes: Note[], handovers: Handover[], patientId: string): number {
-  const waiting = handovers.some((h) => h.patientId === patientId && h.acknowledgedAt === null);
+  const waiting = handovers.some((h) => h.patientId === patientId && isOpen(h));
   return pendingFacts(notes, patientId).length + (waiting ? 1 : 0);
 }
 
@@ -28,7 +29,7 @@ export const doneCount = (notes: Note[], patientId: string) =>
   factsFor(notes, patientId, (p) => p.status === 'accepted').length;
 
 export type AttentionItem =
-  | { kind: 'handover'; id: string; patient: Patient; at: number }
+  | { kind: 'handover'; id: string; patient: Patient; at: number; returned: boolean }
   | { kind: 'request'; id: string; patient: Patient; at: number; byId: string }
   | { kind: 'flag'; id: string; patient: Patient; at: number; fact: Fact };
 
@@ -38,9 +39,9 @@ export function attentionItems(
 ): AttentionItem[] {
   const waiting = patients.flatMap((patient) =>
     handovers
-      .filter((h) => h.patientId === patient.id && h.acknowledgedAt === null)
+      .filter((h) => h.patientId === patient.id && isOpen(h))
       .slice(0, 1)
-      .map((h) => ({ kind: 'handover' as const, id: h.id, patient, at: h.shiftEndAt })),
+      .map((h) => ({ kind: 'handover' as const, id: h.id, patient, at: h.shiftEndAt, returned: h.returned })),
   );
   const asked = patients.flatMap((patient) =>
     requests

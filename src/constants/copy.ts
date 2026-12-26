@@ -1,4 +1,5 @@
-import type { AuditEntry, Category, Language } from '@/data/types';
+import type { AuditEntry, Category, Language, Role } from '@/data/types';
+import type { AuthError } from '@/lib/auth';
 import type { PartOfDay } from '@/lib/day';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -17,16 +18,50 @@ export const categoryName: Record<Category, string> = {
   medication: 'Medication', allergy: 'Allergy', other: 'Other',
 };
 
+export const roleName: Record<Role, string> = { nurse: 'Nurse', caretaker: 'Caretaker' };
+
 export const copy = {
   banner: 'Prototype — synthetic data only. Not for clinical use.',
   sampleTranscript: 'Sample transcript. Voice recognition is not connected yet.',
   dosing: 'Check the prescription or chart for dosing.',
   recordedBy: (author: string, date: string) => `As recorded by ${author} on ${date}`,
   confirmedBy: (name: string, date: string) => `Confirmed by ${name} on ${date}`,
-  restricted: (nurse: string) => (nurse ? `Only ${nurse} can open these details.` : 'Details restricted: assigned nurses only.'),
+  confidential: {
+    log: (home: string) => `Confidential. Only staff at ${home} can see this log. Use it to give care, and do not copy, photograph or share it outside the home.`,
+    patient: (nurse: string) => (nurse
+      ? `Confidential. ${nurse} looks after this patient. You can read the record to give care, but only ${nurse} can change it.`
+      : 'Confidential. You can read the record to give care, but not change it.'),
+    agree: 'I will keep patient information confidential, use it only to give care, and not share it outside the home',
+  },
   photoNotice: 'Photos are for reminding the patient. Not used for identification.',
   notFound: 'This record is no longer available.',
   goHome: 'Go to Home',
+
+  auth: {
+    signIn: 'Sign in', signInHelp: 'Use your account and the details of your care home.',
+    signUp: 'Create account', signUpHelp: 'For new nurses and caretakers.',
+    toSignUp: 'New here? Create an account', signOut: 'Sign out',
+    about: 'About you', home: 'Your care home', account: 'Your account',
+    name: 'Full name', role: 'Your role', email: 'Email', password: 'Password', passwordHelp: 'At least 8 characters. This is a prototype, so do not use a real password.',
+    show: 'Show', hide: 'Hide', showPassword: 'Show password', hidePassword: 'Hide password',
+    orgName: 'Organization name', orgCode: 'Organization ID',
+    orgHelp: 'Your manager has both. They decide which patients and log you can see.',
+    language: 'Preferred language', languageHelp: 'Notes in other languages will offer to switch to this one.',
+    fixErrors: 'Check the fields marked in red.',
+    demo: 'Fill in demo details',
+    welcome: (name: string, home: string) => `Welcome, ${name}. You are signed in to ${home}.`,
+    missing: {
+      name: 'Enter your full name.', role: 'Choose your role.', email: 'Enter your email.', password: 'Enter your password.',
+      orgName: 'Enter the organization name.', orgCode: 'Enter the organization ID.', language: 'Choose a language.',
+      confidential: 'Agree to this before you create an account.',
+    },
+    errors: {
+      email: 'Enter a full email address, for example asha@example.com.', password: 'Use at least 8 characters.',
+      organization: 'This name and ID do not match a care home. Check both with your manager.',
+      credentials: 'The email or password is wrong for this care home.',
+      taken: 'This email already has an account. Sign in instead.',
+    } satisfies Record<Exclude<AuthError, 'missing'>, string>,
+  },
 
   common: {
     back: 'Back', close: 'Close', cancel: 'Cancel', undo: 'Undo', confirm: 'Confirm', notCorrect: 'Not correct',
@@ -63,7 +98,7 @@ export const copy = {
     caughtUp: 'All caught up',
     reviewHandover: 'Review handover', passed: (from: string, to: string) => `From ${from} to ${to}`,
     openProfile: 'Open my profile',
-    handover: 'Handover to review',
+    handover: 'Handover to review', returned: 'Your handover was rejected',
     showAll: (n: number) => `Show all ${n}`,
     caughtUpBody: 'No handovers or flags are waiting for you.',
     myPatients: 'My patients', seeAll: 'See all', recent: 'Recent activity',
@@ -80,7 +115,7 @@ export const copy = {
     title: 'My Patients',
     likes: 'Likes', showAll: (n: number) => `Show all ${n}`, showLess: 'Show less',
     updated: (time: string, author: string) => `Updated ${time} by ${author}`,
-    empty: 'No patients assigned to you yet.', emptyBody: 'Switch nurse in More to see another list.',
+    empty: 'No patients assigned to you yet.', emptyBody: 'A colleague can hand a patient over to you. You can also open one in the Central Log and ask for a handover.',
     noPreferences: 'No confirmed preferences yet.', hint: 'Opens patient details.',
   },
 
@@ -94,7 +129,7 @@ export const copy = {
     viewSource: 'View source note',
     noMedical: 'No confirmed medical information.', noPreferences: 'No confirmed preferences yet.',
     noCommunication: 'No communication notes yet.',
-    from: (name: string) => `Handed over by ${name}`,
+    from: (name: string) => `Handed over by ${name}`, returnedBy: (name: string) => `${name} rejected your handover`,
     changed: 'What changed since last shift',
     since: (time: string, n: number) => `Since ${time} · ${notes(n)}`,
     allNotes: (n: number) => notes(n),
@@ -102,9 +137,14 @@ export const copy = {
     acknowledge: 'Acknowledge handover', acknowledgeLabel: (name: string) => `Acknowledge handover for ${name}`,
     acknowledged: (name: string, time: string) => `Acknowledged by ${name}, ${time}`,
     acknowledgedToast: 'Handover acknowledged',
+    reject: 'Reject handover', rejectLabel: (name: string) => `Reject handover for ${name}`,
+    rejectTitle: 'Reject this handover?', keepHandover: 'Go back',
+    rejectBody: (patient: string, nurse: string) => `${patient} goes back to ${nurse}, who will see that you rejected it. Tell ${nurse} in person if care is needed now.`,
+    rejectedToast: (patient: string, nurse: string) => `${patient} is back with ${nurse}`,
     stillPending: (n: number) => `${plural(n, 'item still needs', 'items still need')} confirmation.`,
     history: 'Handover history',
     historyDone: (time: string, name: string) => `Shift ended ${time} · Acknowledged by ${name}`,
+    historyRejected: (time: string, name: string) => `Shift ended ${time} · Rejected by ${name}`,
     historyOpen: (time: string) => `Shift ended ${time} · Not acknowledged`,
     noNotes: (name: string) => `No notes for ${name} yet. Tap + to add one.`,
   },
@@ -114,7 +154,7 @@ export const copy = {
     who: 'Who are you handing over?', to: 'Who is taking over?',
     message: 'What should they know first?', messageHint: 'Optional, for example: did not sleep well, check at 10 pm',
     reviewFirst: 'Review the last handover first', pending: (n: number) => `${plural(n, 'item needs', 'items need')} confirmation`,
-    effect: (nurse: string, n: number) => `Only ${nurse} will be able to open ${n === 1 ? 'this patient’s' : 'these patients’'} details. You will lose access.`,
+    effect: (nurse: string, n: number) => `${nurse} will look after ${n === 1 ? 'this patient' : 'these patients'}. You can still read ${n === 1 ? 'the record' : 'their records'}, but not change ${n === 1 ? 'it' : 'them'}.`,
     save: 'Hand over', saveTo: (nurse: string) => `Hand over to ${nurse}`,
     done: (who: string, nurse: string) => `${who} handed over to ${nurse}`, patients: (n: number) => plural(n, 'patient', 'patients'),
     none: 'You have no patients to hand over.',
@@ -129,16 +169,14 @@ export const copy = {
 
   log: {
     title: 'Central Log', search: 'Search name, nurse or note', clear: 'Clear search',
-    filters: { all: 'All', mine: 'My Patients', review: 'To review', unsynced: 'Not synced' },
+    filters: { all: 'All', notes: 'Notes', activity: 'Activity', mine: 'My Patients', review: 'To review', unsynced: 'Not synced' },
     count: (n: number) => plural(n, 'entry', 'entries'),
     noMatch: (q: string) => `No entries match “${q}”.`,
-    nothing: 'Nothing here right now.', showAll: 'Show all', empty: 'No notes have been recorded yet.',
-    restrictedLabel: (patient: string, author: string, time: string) =>
-      `${patient}, note by ${author}, ${time}. Details restricted to the assigned nurse.`,
+    nothing: 'Nothing here right now.', showAll: 'Show all', empty: 'No notes or activity yet.',
   },
 
   more: {
-    title: 'More', shift: 'My shift', sync: 'Sync', offline: 'Offline mode',
+    title: 'More', shift: 'My shift', account: 'Account', sync: 'Sync', offline: 'Offline mode',
     offlineOn: 'New notes stay on this device.', offlineOff: 'Notes sync automatically.',
     synced: (n: number) => `${notes(n)} synced`,
     tools: 'Prototype tools', switchNurse: 'Switch nurse', viewing: (name: string) => `Now viewing as ${name}`,
@@ -157,7 +195,9 @@ export const copy = {
 
   note: {
     whoFor: 'Who is this note about?', voiceTitle: 'Voice note', typedTitle: 'Typed note', reviewTitle: 'Review note',
-    language: 'Note language', recording: 'Recording', stop: 'Stop', preparing: 'Preparing transcript…',
+    language: 'Note language',
+    translate: (language: string) => `Show in ${language}`, hideTranslation: 'Hide translation',
+    translateOff: (language: string) => `Translation to ${language} is not connected yet. The note above is the original.`, recording: 'Recording', stop: 'Stop', preparing: 'Preparing transcript…',
     micOff: 'Demo: the microphone is off. Nothing is recorded.',
     micOn: 'Demo: the microphone only moves the waves. Nothing is recorded.',
     placeholder: 'What did you notice?', review: 'Review note',
@@ -180,8 +220,8 @@ export const copy = {
     visitedTo: (purpose: string) => `Came to ${purpose}`,
     prompt: (name: string) => `Remind ${name}`, edit: 'Edit', addPhoto: 'Add a photo',
     play: (name: string) => `Play ${name}’s message`, pause: 'Pause message', playFailed: 'The message could not be played.', add: 'Add visitor',
-    promptText: (name: string, relationship: string, purpose: string) =>
-      `This is ${name}, your ${relationship.toLowerCase()}. They came to ${purpose}.`,
+    promptEnglish: (text: string) => `In English: ${text}`,
+    promptFallback: (language: string) => `Only the listed relationships and reasons can be said in ${language} for now, so this stays in English.`,
     promptSource: (name: string, date: string) =>
       `Recorded by ${name}, ${date}. Confirm who the visitor is before you use this card.`,
     empty: 'No visitors recorded yet.',
@@ -201,6 +241,7 @@ export const copy = {
     purposeError: 'Enter why they came.',
     purposeVague: 'This will not help the patient remember. Ask the visitor what they came to do.',
     preview: (name: string) => `${name} will hear this`, previewHelp: 'Read it to the visitor and check it is right.',
+    promptLanguage: (name: string) => `Language ${name} will hear`,
     consent: 'Visitor or responsible family member consents to this record, the photo and any voice message',
     consentNeeded: 'Consent is needed before you can save.',
     photo: 'Clear photo of their face', photoHelp: 'Use good light, and fit their whole face in the square. A photo is needed to save.',
@@ -222,9 +263,13 @@ const auditVerb: Record<string, string> = {
   'confirm proposal': 'confirmed a flag', 'reject proposal': 'marked a flag not correct',
   'undo proposal': 'reopened a flag', 'acknowledge handover': 'acknowledged a handover',
   'undo handover': 'undid an acknowledgement', 'sync note': 'synced a note',
-  'create handover': 'handed over care', 'reject handover': 'took back a handover', 'create request': 'asked for a handover',
+  'create handover': 'handed over care', 'withdraw handover': 'took back a handover', 'reject handover': 'rejected a handover', 'create request': 'asked for a handover',
   'edit visitor': 'edited a visitor', 'edit room': 'changed the room',
 };
 
-export const auditSentence = (e: AuditEntry, actor: string, patient: string) =>
-  `${actor} ${auditVerb[`${e.action} ${e.entity}`] ?? 'made a change'} for ${patient}`;
+const severalFlags = (action: AuditEntry['action'], n: number) =>
+  (action === 'confirm' ? `confirmed ${n} flags` : `marked ${n} flags not correct`);
+
+// `count` above 1 only happens for flags confirmed or rejected together.
+export const auditSentence = (e: AuditEntry, actor: string, patient: string, count = 1) =>
+  `${actor} ${count > 1 ? severalFlags(e.action, count) : auditVerb[`${e.action} ${e.entity}`] ?? 'made a change'} for ${patient}`;
