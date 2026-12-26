@@ -1,4 +1,5 @@
 import type { AuditEntry, Category, Language } from '@/data/types';
+import type { PartOfDay } from '@/lib/day';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const notes = (n: number) => plural(n, 'note', 'notes');
@@ -51,8 +52,13 @@ export const copy = {
   },
 
   home: {
-    greeting: (hour: number, name: string) =>
-      `Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${name}`,
+    greeting: (part: PartOfDay, name: string) => `Good ${part}, ${name}`,
+    // The first task, said under the greeting.
+    startWith: {
+      handover: (patient: string, _nurse: string) => `Start with ${patient}’s handover.`,
+      request: (patient: string, nurse: string) => `Start with ${nurse}’s request for ${patient}.`,
+      flag: (patient: string, _nurse: string) => `Start by checking a note for ${patient}.`,
+    },
     needYou: (n: number) => (n === 1 ? 'patient needs you' : 'patients need you'),
     caughtUp: 'All caught up',
     reviewHandover: 'Review handover', passed: (from: string, to: string) => `From ${from} to ${to}`,
@@ -72,7 +78,7 @@ export const copy = {
 
   patients: {
     title: 'My Patients',
-    likes: 'Likes',
+    likes: 'Likes', showAll: (n: number) => `Show all ${n}`, showLess: 'Show less',
     updated: (time: string, author: string) => `Updated ${time} by ${author}`,
     empty: 'No patients assigned to you yet.', emptyBody: 'Switch nurse in More to see another list.',
     noPreferences: 'No confirmed preferences yet.', hint: 'Opens patient details.',

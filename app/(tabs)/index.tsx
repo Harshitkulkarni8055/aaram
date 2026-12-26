@@ -12,8 +12,10 @@ import {
   AppText, Avatar, cardStyle, Chevron, EmptyState, HeaderArt, NoteText, Press, PrimaryButton, Screen, SectionTitle, TextButton, Ticket,
 } from '@/components/ui';
 import { copy } from '@/constants/copy';
+import { partOfDay } from '@/lib/day';
 import { type AttentionItem, doneCount, todoCount } from '@/lib/facts';
 import { firstName, formatStampInline, withRoom } from '@/lib/format';
+import { useHour } from '@/lib/useHour';
 import { useAssignedPatients, useAttention, useCurrentNurse, useNurseName } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
 import { useOnTabReselect } from '@/store/useTabReselect';
@@ -37,6 +39,7 @@ export default function Home() {
   const offline = useAppStore((s) => s.offline);
   const nameOf = useNurseName();
   const inset = useNavInset();
+  const part = partOfDay(useHour());
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { width, fontScale } = useWindowDimensions();
   const [showAll, setShowAll] = useState(false);
@@ -50,7 +53,6 @@ export default function Home() {
       .slice(0, 5),
     [notes, nurse],
   );
-  const hour = new Date().getHours();
   const stack = fontScale >= 1.4 || width < 330;
   // Part of the next card always shows, so the row reads as scrollable.
   const peek = Math.min(220, (width - space.lg) / 2.3);
@@ -72,11 +74,15 @@ export default function Home() {
       <ScrollView ref={scroll} contentContainerStyle={{ paddingBottom: inset }}>
         <View style={[styles.hero, first && styles.heroWithTicket]}>
           <View style={styles.pull} />
-          <HeaderArt sky={hour >= 6 && hour < 18 ? 'sun' : 'moon'} />
-          <Press onPress={() => router.push('/profile')} accessibilityLabel={copy.home.openProfile} style={styles.me}>
-            <Avatar name={nurse.name} size={48} />
-            <AppText tone="onBrand" maxFontSizeMultiplier={headerMaxScale}>{copy.home.greeting(hour, firstName(nurse.name))}</AppText>
-          </Press>
+          <HeaderArt sky={part} />
+          <View style={styles.greeting}>
+            <AppText variant="heading" tone="onBrand" maxFontSizeMultiplier={headerMaxScale}>{copy.home.greeting(part, firstName(nurse.name))}</AppText>
+            {first ? (
+              <AppText tone="onBrand" maxFontSizeMultiplier={headerMaxScale}>
+                {copy.home.startWith[first.kind](firstName(first.patient.name), firstName(fromFirst))}
+              </AppText>
+            ) : null}
+          </View>
           {first ? (
             <View accessible accessibilityRole="header" accessibilityLabel={`${needing} ${copy.home.needYou(needing)}`}>
               <AppText variant="hero" tone="onBrand" maxFontSizeMultiplier={1}>{needing}</AppText>
@@ -196,7 +202,7 @@ const styles = StyleSheet.create({
   },
   heroWithTicket: { paddingBottom: OVERLAP + space.xl },
   pull: { position: 'absolute', top: -600, left: 0, right: 0, height: 600, backgroundColor: color.brand }, // stays orange when pulled down
-  me: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space.md },
+  greeting: { minHeight: 48, paddingRight: 120 }, // clear of the sun or moon
   caughtUp: { gap: space.xs, paddingTop: space.xxl },
   first: { marginTop: -OVERLAP - space.xxxl },
   pair: { flexDirection: 'row', gap: space.md },

@@ -107,22 +107,34 @@ export function Rail({ children, node, waiting = false, last = false }: { childr
   );
 }
 
-type TicketProps = { children: ReactNode; stub: ReactNode; head?: ColorValue; body?: ColorValue; style?: StyleProp<ViewStyle> };
+type TicketProps = { children: ReactNode; stub: ReactNode; style?: StyleProp<ViewStyle> };
 
 // A handover is a ticket passed from one nurse to the next: the head says what it is, the stub below the tear is the action.
-export function Ticket({ children, stub, head = color.surface, body = head, style }: TicketProps) {
+export function Ticket({ children, stub, style }: TicketProps) {
   return (
     // The colour behind hides the hairline that pixel rounding leaves between the two parts.
     <View style={[styles.ticketShadow, style]}>
-    <View style={[styles.ticket, { backgroundColor: body }]}>
-      <View style={[styles.ticketHead, { backgroundColor: head }]}>{children}</View>
-      <View style={[styles.ticketStub, { backgroundColor: body }]}>
+    <View style={styles.ticket}>
+      <View style={styles.ticketHead}>{children}</View>
+      <View style={styles.ticketStub}>
         <View style={styles.tear}><View style={styles.tearLine} /></View>
         <View style={[styles.notch, styles.notchLeft]} />
         <View style={[styles.notch, styles.notchRight]} />
         {stub}
       </View>
     </View>
+    </View>
+  );
+}
+
+// A plain rounded block with a tinted head. No tear and no notches, so it does not read as a ticket.
+export function HeadedCard({ children, head, tint }: { children: ReactNode; head: ReactNode; tint: ColorValue }) {
+  return (
+    <View style={styles.headed}>
+      <View style={styles.headedClip}>
+        <View style={[styles.headedPart, { backgroundColor: tint }]}>{head}</View>
+        <View style={styles.headedPart}>{children}</View>
+      </View>
     </View>
   );
 }
@@ -197,9 +209,12 @@ const styles = StyleSheet.create({
   flexText: { flex: 1 },
   heroTop: { backgroundColor: color.brand },
   ticketShadow: { borderRadius: radius.lg, boxShadow: shadow.ticket },
-  ticket: { borderRadius: radius.lg, overflow: 'hidden' },
+  ticket: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.surface },
   ticketHead: { gap: space.lg, padding: space.xl, paddingBottom: space.xxl },
   ticketStub: { gap: space.lg, padding: space.xl, paddingTop: space.xxl },
+  headed: { borderRadius: radius.lg, boxShadow: shadow.card },
+  headedClip: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: color.surface },
+  headedPart: { gap: space.lg, padding: space.xl },
   tear: { position: 'absolute', top: -1, left: space.xxl, right: space.xxl, height: 2, overflow: 'hidden' },
   tearLine: { height: 4, borderWidth: 2, borderStyle: 'dashed', borderColor: color.primary, opacity: 0.35 },
   notch: { position: 'absolute', top: -12, width: 24, height: 24, borderRadius: radius.pill, backgroundColor: color.bg },

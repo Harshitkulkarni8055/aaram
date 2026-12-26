@@ -27,7 +27,7 @@ export default function MyPatients() {
       patient,
       done: doneCount(notes, patient.id),
       todo: todoCount(notes, handovers, patient.id),
-      facts: confirmedFacts(notes, patient.id, ['preference', 'avoid']).slice(0, 3),
+      facts: confirmedFacts(notes, patient.id, ['preference', 'avoid']),
       latest: notes.filter((n) => n.patientId === patient.id).sort((a, b) => b.timestamp - a.timestamp)[0],
     }))
     .sort((a, b) => Number(b.todo > 0) - Number(a.todo > 0) || a.patient.name.localeCompare(b.patient.name)),

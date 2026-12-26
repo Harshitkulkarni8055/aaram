@@ -42,6 +42,9 @@ export function formatDay(t: number, now = Date.now()): string {
   return formatDate(t, now);
 }
 
+// Barlow draws the colon this far below the middle of the digits, as a share of the font size.
+export const COLON_LIFT = 0.099;
+
 export function formatTimer(ms: number): string {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

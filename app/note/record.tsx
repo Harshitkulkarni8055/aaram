@@ -9,12 +9,12 @@ import { AppText, AskSheet, Press, Screen, ScreenHeader, underHeader } from '@/c
 import { copy } from '@/constants/copy';
 import { sampleTranscripts } from '@/data/sampleTranscripts';
 import type { Language, Patient } from '@/data/types';
-import { formatTimer, withRoom } from '@/lib/format';
+import { COLON_LIFT, formatTimer, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
 import { useLeave } from '@/lib/useLeave';
 import { useAssignedPatients, useCurrentNurse } from '@/store/selectors';
 import { useAppStore } from '@/store/useAppStore';
-import { color, radius, space } from '@/theme';
+import { color, radius, space, type } from '@/theme';
 
 const LIMIT = 120_000;
 const SETTLE = 1000;
@@ -82,13 +82,18 @@ function Recorder({ patient }: { patient: Patient }) {
   }, [recording, focused, language, patient.id, router]);
 
   const settled = elapsed >= SETTLE;
+  const [minutes, seconds] = formatTimer(elapsed).split(':');
   return (
     <Screen header={<ScreenHeader title={copy.note.voiceTitle} subtitle={withRoom(patient)} icon="close" onBack={leave} />}>
       <ScrollView contentContainerStyle={styles.body}>
         <LanguageChips value={language} onChange={setLanguage} disabled={settled} />
         <View style={styles.middle}>
           <Waveform levels={levels} />
-          <AppText variant="hero" maxFontSizeMultiplier={1} style={styles.timer} accessibilityRole="timer">{formatTimer(elapsed)}</AppText>
+          <View style={styles.timer} accessible accessibilityRole="timer" accessibilityLabel={formatTimer(elapsed)}>
+            <AppText variant="hero" maxFontSizeMultiplier={1} style={styles.digits}>{minutes}</AppText>
+            <AppText variant="hero" maxFontSizeMultiplier={1} style={styles.colon}>:</AppText>
+            <AppText variant="hero" maxFontSizeMultiplier={1} style={styles.digits}>{seconds}</AppText>
+          </View>
           <View style={styles.status} accessibilityLiveRegion="polite">
             {recording ? <RecordDot /> : null}
             <AppText variant="bodyStrong">{recording ? copy.note.recording : copy.note.preparing}</AppText>
@@ -123,7 +128,9 @@ function Recorder({ patient }: { patient: Patient }) {
 const styles = StyleSheet.create({
   body: { flexGrow: 1, alignItems: 'center', justifyContent: 'space-between', gap: space.xxl, padding: space.lg, paddingTop: underHeader, paddingBottom: space.xxxl * 2 },
   middle: { alignItems: 'center', gap: space.lg },
-  timer: { fontVariant: ['tabular-nums'] },
+  timer: { flexDirection: 'row' },
+  digits: { fontVariant: ['tabular-nums'] },
+  colon: { paddingHorizontal: space.xs, transform: [{ translateY: -type.hero.fontSize * COLON_LIFT }] },
   status: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stop: { width: 88, height: 88, borderRadius: radius.pill, backgroundColor: color.primary, alignItems: 'center', justifyContent: 'center' },
   stopPressed: { backgroundColor: color.primaryPressed },

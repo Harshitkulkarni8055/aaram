@@ -30,6 +30,7 @@ Keep these through every change:
 - Every page title comes from `BrandHeader` or `ScreenHeader`, passed to `Screen header`. Only Home (`Screen hero`) draws its own top. Never build a title row by hand.
 - My Patients shows no "assigned to you" count.
 - The heart icon is red (`color.like`) and the block icon is grey (`color.avoid`) on every screen. Take both from `categoryLook`.
+- Changing tab, on the main bar or on a patient, is instant: no fade and no slide.
 - Tabs stay attached and built from the start (`detachInactiveScreens={false}`, `lazy: false`), and the router theme background is `color.bg`. Removing either brings back a flash between pages.
 
 ## Rules
