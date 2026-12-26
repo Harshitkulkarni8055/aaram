@@ -4,7 +4,7 @@ import { AppText, Press } from '@/components/ui';
 import { copy } from '@/constants/copy';
 import { color, radius, space, tap } from '@/theme';
 
-export type PatientTab = 'overview' | 'timeline' | 'people';
+export type PatientTab = 'overview' | 'timeline' | 'people' | 'ask';
 type Props = { tabs: PatientTab[]; value: PatientTab; onChange: (tab: PatientTab) => void };
 
 const LINE = 32;

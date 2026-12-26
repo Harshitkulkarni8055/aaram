@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronLeft, Lock } from '@/components/icons';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { SERVER } from '@/api/client';
+import { AskTab } from '@/components/patient/AskTab';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { OverviewTab } from '@/components/patient/OverviewTab';
 import { type PatientTab, SegmentedTabs } from '@/components/patient/SegmentedTabs';
@@ -29,7 +31,7 @@ export default function PatientDetail() {
 
   // Everyone in the home can read a record. Only the assigned nurse can change it.
   const assigned = nurse.assignedPatientIds.includes(patient.id);
-  const tabs: PatientTab[] = patient.isDementia ? ['overview', 'timeline', 'people'] : ['overview', 'timeline'];
+  const tabs: PatientTab[] = ['overview', 'timeline', ...(patient.isDementia ? ['people' as const] : []), ...(SERVER ? ['ask' as const] : [])];
   const current = tabs.find((t) => t === tab) ?? 'overview';
   const show = (next: PatientTab) => router.setParams({ tab: next });
 
@@ -57,9 +59,10 @@ export default function PatientDetail() {
             <AskHandover patient={patient} />
           </View>
         )}
-        {current === 'overview' ? <PatientHeader patient={patient} canEdit={assigned} /> : null}
+        {current === 'overview' ? <PatientHeader patient={patient} canEdit={assigned && !SERVER} /> : null}
         {current === 'overview' ? <OverviewTab patient={patient} canEdit={assigned} /> : null}
         {current === 'timeline' ? <TimelineTab patient={patient} canEdit={assigned} onOverview={() => show('overview')} /> : null}
+        {current === 'ask' ? <AskTab key={patient.id} patient={patient} /> : null}
         {current === 'people' ? <PeopleTab patient={patient} canEdit={assigned} /> : null}
       </ScrollView>
     </Screen>

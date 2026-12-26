@@ -1,7 +1,9 @@
 import { Redirect, Stack, usePreventRemove, useRouter } from 'expo-router';
-import { CircleCheck } from '@/components/icons';
+import { CircleCheck, TriangleAlert } from '@/components/icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { errorMessage, SERVER } from '@/api/client';
+import { sendNote } from '@/api/server';
 import { ProposalRow } from '@/components/note/ProposalRow';
 import { AppText, AskSheet, FormFooter, InfoNote, PrimaryButton, Screen, ScreenHeader, SecondaryButton, SectionTitle, TextButton, underHeader } from '@/components/ui';
 import { copy } from '@/constants/copy';
@@ -10,16 +12,17 @@ import type { Proposal } from '@/data/types';
 import { medicalFirst } from '@/lib/facts';
 import { formatTime, withRoom } from '@/lib/format';
 import { haptics } from '@/lib/haptics';
-import { makeId } from '@/lib/id';
+import { makeId, makeUuid } from '@/lib/id';
 import { parseNote } from '@/lib/parseNote';
 import { mergeProposals } from '@/lib/proposals';
 import { useLeave } from '@/lib/useLeave';
 import { useAppStore } from '@/store/useAppStore';
+import { showToast } from '@/store/useToast';
 import { color, noteType, radius, space } from '@/theme';
 
 function parseDraft() {
   const { draft, updateDraft } = useAppStore.getState();
-  if (!draft) return;
+  if (!draft || SERVER) return; // with a server, AI suggests the facts after saving
   updateDraft({ proposals: mergeProposals(draft.proposals, parseNote(draft.text, draft.language), () => makeId('p')) });
 }
 
@@ -36,6 +39,8 @@ export default function Review() {
   const [askReplace, setAskReplace] = useState(false);
   const parseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const sent = useRef({ text: '', id: '', at: '' }); // reused when the same text is sent again, so it is saved once
   const discarded = useRef(false);
 
   const voice = draft?.source === 'voice';
@@ -50,6 +55,9 @@ export default function Review() {
       if (discarded.current) clearDraft();
     };
   }, [clearDraft]);
+
+  // Only after the saved screen is showing: without a draft, this screen goes to Home.
+  useEffect(() => { if (savedNoteId) clearDraft(); }, [savedNoteId, clearDraft]);
 
   const ordered = useMemo(() => [...(draft?.proposals ?? [])].sort(medicalFirst), [draft?.proposals]);
 
@@ -66,10 +74,24 @@ export default function Review() {
     haptics.select();
     updateDraft({ proposals: draft.proposals.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
   };
+  const saveOnServer = async () => {
+    setBusy(true);
+    if (sent.current.text !== draft.text) sent.current = { text: draft.text, id: makeUuid(), at: new Date().toISOString() };
+    try {
+      const id = await sendNote(draft, sent.current.id, sent.current.at);
+      haptics.success();
+      setSavedNoteId(id);
+    } catch (e) {
+      showToast(errorMessage(e)); // the text stays on the screen, ready to send again
+      saving.current = false;
+    }
+    setBusy(false);
+  };
   const save = () => {
     if (saving.current) return;
     saving.current = true;
     clearTimeout(parseTimer.current);
+    if (SERVER) return void saveOnServer();
     parseDraft(); // saved proposals always match the saved text
     const id = saveNote();
     if (id) {
@@ -83,14 +105,14 @@ export default function Review() {
     disablePrevention();
     router.replace(`/note/record?patientId=${patient.id}`);
   };
-  const edited = draft.text !== sampleTranscripts[draft.language];
+  const edited = !draft.isSampleTranscript || draft.text !== sampleTranscripts[draft.language];
   const confirmed = draft.proposals.filter((p) => p.status === 'accepted').length;
   const pending = draft.proposals.filter((p) => p.status === 'pending').length;
 
   return (
     <Screen form header={<ScreenHeader title={copy.note.reviewTitle} subtitle={withRoom(patient)} onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {voice ? <InfoNote text={copy.sampleTranscript} /> : null}
+          {voice ? <InfoNote icon={SERVER ? TriangleAlert : undefined} text={draft.isSampleTranscript ? copy.sampleTranscript : copy.note.fromVoice} /> : null}
           <View style={styles.gap}>
             <View style={styles.titleRow}>
               <SectionTitle>{copy.note.original}</SectionTitle>
@@ -103,6 +125,7 @@ export default function Review() {
               onChangeText={edit}
               accessibilityLabel={copy.note.original}
               multiline
+              editable={!busy}
               autoCorrect={false}
               spellCheck={false}
               maxLength={1000}
@@ -110,7 +133,7 @@ export default function Review() {
               style={[noteType[draft.language].regular, styles.input]}
             />
           </View>
-          {hasText ? (
+          {hasText && SERVER ? <InfoNote text={copy.note.aiLater} /> : hasText ? (
             <View style={styles.gap}>
               <SectionTitle>{copy.note.says}</SectionTitle>
               <AppText tone="muted">{copy.note.rules}</AppText>
@@ -131,8 +154,8 @@ export default function Review() {
           ) : <AppText>{copy.note.empty}</AppText>}
         </ScrollView>
         <FormFooter>
-          {hasText ? <AppText tone="muted" style={styles.centred}>{copy.note.tally(confirmed, pending)}</AppText> : null}
-          <PrimaryButton label={copy.note.save} disabled={!hasText} onPress={save} />
+          {hasText && !SERVER ? <AppText tone="muted" style={styles.centred}>{copy.note.tally(confirmed, pending)}</AppText> : null}
+          <PrimaryButton label={busy ? copy.note.saving : copy.note.save} disabled={!hasText || busy} onPress={save} />
         </FormFooter>
       <AskSheet
         visible={!!ask}
@@ -186,7 +209,7 @@ function Saved({ noteId }: { noteId: string }) {
         <AppText style={styles.centred}>{patient.name} · {formatTime(note.timestamp)}</AppText>
         <AppText tone="muted" style={styles.centred}>
           {note.syncStatus === 'local' ? copy.note.savedLocal : copy.note.savedSynced}
-          {pending > 0 ? ` ${copy.note.needConfirmation(pending)}` : ''}
+          {pending > 0 ? ` ${copy.note.needConfirmation(pending)}` : SERVER ? ` ${copy.note.aiNow}` : ''}
         </AppText>
       </View>
       <FormFooter>

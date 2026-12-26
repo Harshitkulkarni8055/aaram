@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { SERVER } from '@/api/client';
 import { Cloud, NotebookPen } from '@/components/icons';
 import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -143,7 +144,7 @@ export default function Home() {
           <View style={styles.sync}>
             <Cloud size={24} strokeWidth={2} color={color.muted} />
             <AppText tone="muted" style={styles.flex}>
-              {offline ? `${copy.home.offline} ` : ''}{copy.home.sync(local, notes.length - local)}
+              {offline ? `${SERVER ? copy.home.unreachable : copy.home.offline} ` : ''}{copy.home.sync(local, notes.length - local)}
             </AppText>
           </View>
         </View>

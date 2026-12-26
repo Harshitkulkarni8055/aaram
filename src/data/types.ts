@@ -13,7 +13,7 @@ export type Role = 'nurse' | 'caretaker';
 export type Nurse = { id: string; name: string; role: Role; languages: Language[]; assignedPatientIds: string[] };
 
 export type Patient = {
-  id: string; name: string; room: string | null; age: number;
+  id: string; name: string; room: string | null; age: number | null;
   photoUri: string | null; isDementia: boolean; communicationNeeds: string[];
   language: Language; // the one the patient knows best
 };
@@ -21,6 +21,9 @@ export type Patient = {
 export type Proposal = {
   id: string; category: Category; text: string; status: Decision;
   needsManualCategory: boolean; decidedBy: string | null; decidedAt: number | null;
+  // Only from the server: the words in the note behind the fact, and the confirmed fact it would replace.
+  excerpt?: string;
+  conflict?: { id: string; text: string; category: Category };
 };
 
 export type Note = {
