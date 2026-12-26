@@ -46,7 +46,7 @@ export function OverviewTab({ patient, canEdit }: { patient: Patient; canEdit: b
           </View>
           {pending.map((f) => (
             <View key={f.proposal.id} style={styles.gap}>
-              <NoteText strong quoted text={f.proposal.text} language={f.note.language} />
+              <NoteText strong quoted={!f.proposal.excerpt} text={f.proposal.text} language={f.note.language} />
               <AppText variant="caption">
                 {proposalLabel(f.proposal)} · {firstName(nameOf(f.note.authorId))}, {formatStampInline(f.note.timestamp)}
               </AppText>
@@ -71,7 +71,7 @@ export function OverviewTab({ patient, canEdit }: { patient: Patient; canEdit: b
               <StatusPill kind="confirmed" label={copy.status.confirmed} />
               <CategoryChip category={f.proposal.category} />
             </View>
-            <NoteText strong quoted text={f.proposal.text} language={f.note.language} />
+            <NoteText strong quoted={!f.proposal.excerpt} text={f.proposal.text} language={f.note.language} />
             {f.proposal.category === 'medication' ? (
               <AppText tone="muted">{copy.recordedBy(firstName(nameOf(f.note.authorId)), formatFull(f.note.timestamp))}</AppText>
             ) : null}

@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { ArrowLeftRight, Check, CloudOff, History, LogOut, type LucideIcon, RotateCcw, UsersRound } from '@/components/icons';
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { SERVER } from '@/api/client';
 import { useNavInset } from '@/components/nav/useNavInset';
 import { AppText, AskSheet, Avatar, BottomSheet, BrandHeader, cardStyle, Chevron, Press, PrimaryButton, Screen, SectionTitle, underHeader } from '@/components/ui';
 import { copy, languageNameEnglish } from '@/constants/copy';
@@ -57,6 +58,8 @@ export default function More() {
       <ScrollView ref={scroll} contentContainerStyle={[styles.list, { paddingBottom: inset }]}>
         <PrimaryButton icon={ArrowLeftRight} label={copy.handover.action} onPress={() => router.push('/handover')} />
 
+        {SERVER ? null : (
+          <>
         <View style={styles.section}>
           <SectionTitle>{copy.more.sync}</SectionTitle>
           <View style={[cardStyle(), styles.sync]}>
@@ -92,6 +95,8 @@ export default function More() {
             <Row icon={RotateCcw} label={copy.more.reset} hint={copy.more.resetHint} tone="critical" onPress={() => setResetting(true)} />
           </View>
         </View>
+          </>
+        )}
         <View style={styles.section}>
           <SectionTitle>{copy.more.account}</SectionTitle>
           <View style={cardStyle()}>

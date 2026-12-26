@@ -5,7 +5,7 @@ export type SignInForm = { email: string; password: string; orgName: string; org
 export type SignUpForm = SignInForm & { name: string; role: Role | null; confidential: boolean };
 
 export type AuthField = keyof SignUpForm;
-export type AuthError = 'missing' | 'email' | 'password' | 'organization' | 'credentials' | 'taken';
+export type AuthError = 'missing' | 'email' | 'password' | 'organization' | 'credentials' | 'taken' | 'account' | 'server';
 export type AuthErrors = Partial<Record<AuthField, AuthError>>;
 
 export const PASSWORD_MIN = 8;

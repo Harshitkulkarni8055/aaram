@@ -38,7 +38,7 @@ export const copy = {
   goHome: 'Go to Home',
 
   auth: {
-    signIn: 'Sign in', signInHelp: 'Use your account and the details of your care home.',
+    signIn: 'Sign in', signInHelp: 'Use your account and the details of your care home.', signInHelpServer: 'Use your work account.', busy: 'Signing in…',
     signUp: 'Create account', signUpHelp: 'For new nurses and caretakers.',
     toSignUp: 'New here? Create an account', signOut: 'Sign out',
     about: 'About you', home: 'Your care home', account: 'Your account',
@@ -59,6 +59,7 @@ export const copy = {
       email: 'Enter a full email address, for example asha@example.com.', password: 'Use at least 8 characters.',
       organization: 'This name and ID do not match a care home. Check both with your manager.',
       credentials: 'The email or password is wrong for this care home.',
+      account: 'The email or password is wrong.', server: 'You are not signed in. Try again.',
       taken: 'This email already has an account. Sign in instead.',
     } satisfies Record<Exclude<AuthError, 'missing'>, string>,
   },
@@ -104,7 +105,7 @@ export const copy = {
     myPatients: 'My patients', seeAll: 'See all', recent: 'Recent activity',
     noNotes: 'No notes yet this shift. Tap + to add the first one.',
     sync: (local: number, synced: number) => `${notes(local)} saved on this device, ${synced} synced.`,
-    offline: 'Offline mode is on.',
+    offline: 'Offline mode is on.', unreachable: 'Cannot reach the server. This may be out of date.',
     request: (nurse: string) => `${nurse} asked for handover`,
     handoverLabel: (name: string) => `Handover to review, ${name}. Opens timeline.`,
     flagLabel: (name: string, category: string) => `Needs confirmation, ${name}, ${category}.`,
@@ -120,10 +121,10 @@ export const copy = {
   },
 
   patient: {
-    age: (n: number) => `${n} years old`,
+    age: (n: number | null) => (n === null ? '' : `${n} years old`),
     addRoom: 'Add room', changeRoom: (room: string) => `Change room, now ${room}`,
     room: 'Room or bed', roomHelp: 'Write it the way your team says it, for example: Room 12, window bed', saveRoom: 'Save room', roomSaved: 'Room saved',
-    tabs: { overview: 'Overview', timeline: 'Timeline', people: 'People' },
+    tabs: { overview: 'Overview', timeline: 'Timeline', people: 'People', ask: 'Ask' },
     review: 'Review', reviewLabel: (category: string, text: string) => `Review ${category}: ${text}`,
     medical: 'Medical', preferences: 'Preferences', careNeeds: 'Care needs', communication: 'Communication',
     viewSource: 'View source note',
@@ -162,7 +163,26 @@ export const copy = {
     asked: (nurse: string) => `Asked. Waiting for ${nurse}.`, askedToast: (nurse: string) => `${nurse} will see your request`,
   },
 
+  ask: {
+    label: (name: string) => `Ask about ${name}`, hint: 'What does she like to drink?',
+    help: 'AI answers from this patient’s notes, in any of our languages. It can be wrong, so check the sources.',
+    send: 'Ask', busy: 'Reading the notes…',
+    notNo: 'The notes do not answer this. That does not mean the answer is no.',
+    unconfirmed: 'This uses information no nurse has confirmed yet.',
+    conflict: 'These records disagree', sources: 'Where this comes from',
+  },
+  aiHandover: {
+    period: 'Notes from the last', hours: (n: string) => `${n} hours`, anyone: 'Any assigned nurse',
+    write: 'Write handover with AI', busy: 'Writing the handover…', nothing: 'Nothing was recorded in this period.',
+    draftFor: (name: string) => `Draft handover for ${name}`,
+    to: (name: string | null) => `For ${name ?? 'any assigned nurse'}`,
+    check: 'Written by AI from the notes. Read every line before you hand over.',
+    confirm: 'Confirm and hand over', sending: 'Handing over…', again: 'Write a new draft',
+    done: (name: string | null) => (name ? `Handover sent to ${name}` : 'Handover sent'),
+  },
   sheet: {
+    conflict: (text: string, category: string) => `This disagrees with a confirmed fact: “${text}” (${category}). Confirming will replace it.`,
+    replace: 'Replace the old fact', saving: 'Saving…',
     title: 'Is this correct?', source: 'Source note', later: 'Decide later',
     confirmed: 'Confirmed', rejected: 'Marked not correct',
   },
@@ -206,7 +226,7 @@ export const copy = {
     rules: 'Sorted by simple keyword rules. Check every line.',
     tally: (confirmed: number, pending: number) =>
       `${confirmed} confirmed · ${plural(pending, 'needs', 'need')} checking`,
-    save: 'Save note', empty: 'There is no text to save. Type the note or record again.',
+    save: 'Save note', saving: 'Saving…', aiLater: 'After you save, AI suggests facts from this note. They appear on the patient’s page for you to check.', empty: 'There is no text to save. Type the note or record again.',
     discardTitle: 'Discard this note?', discardBody: 'It has not been saved.', keepEditing: 'Keep editing',
     discard: 'Discard note',
     replaceTitle: 'Replace this text?', replaceBody: 'Your edits will be lost.', keepText: 'Keep text',

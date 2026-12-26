@@ -3,6 +3,8 @@ import { Check, UsersRound } from '@/components/icons';
 import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { AppText, Avatar, Chevron, EmptyState, FormFooter, Press, PrimaryButton, Screen, ScreenHeader, SectionTitle, Ticket, underHeader } from '@/components/ui';
+import { SERVER } from '@/api/client';
+import { AiHandover } from '@/components/patient/AiHandover';
 import { Passed } from '@/components/patient/Passed';
 import { copy, languageNameEnglish } from '@/constants/copy';
 import { pendingFacts } from '@/lib/facts';
@@ -17,7 +19,9 @@ import { color, radius, shadow, space, type } from '@/theme';
 
 const t = copy.handover;
 
-export default function HandOver() {
+export default SERVER ? AiHandover : HandOver;
+
+function HandOver() {
   const params = useLocalSearchParams<{ patientId?: string; to?: string }>();
   const router = useRouter();
   const leave = useLeave();

@@ -1,3 +1,5 @@
+import { errorMessage, SERVER } from '@/api/client';
+import { advanceHandover } from '@/api/server';
 import { CircleCheck } from '@/components/icons';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -43,8 +45,18 @@ export function HandoverCard({ patient, canEdit, onReview, onOverview }: Props) 
 
   const shown = rows.slice(0, LIMIT);
 
-  const acknowledge = () => {
+  const acknowledge = async () => {
     if (!waiting) return;
+    if (SERVER) {
+      try {
+        await advanceHandover(patient.id, waiting.id, 'acknowledge');
+        haptics.success();
+        showToast(copy.patient.acknowledgedToast);
+      } catch (e) {
+        showToast(errorMessage(e));
+      }
+      return;
+    }
     acknowledgeHandover(waiting.id);
     haptics.success();
     showToast(copy.patient.acknowledgedToast, () => undoAcknowledgeHandover(waiting.id));
@@ -100,7 +112,7 @@ export function HandoverCard({ patient, canEdit, onReview, onOverview }: Props) 
       {waiting && canEdit ? (
         <View>
           <PrimaryButton label={copy.patient.acknowledge} a11yLabel={copy.patient.acknowledgeLabel(patient.name)} onPress={acknowledge} />
-          {canReject(waiting, nurseId) ? (
+          {!SERVER && canReject(waiting, nurseId) ? (
             <TextButton small tone="muted" label={copy.patient.reject} a11yLabel={copy.patient.rejectLabel(patient.name)} onPress={() => setRejecting(true)} />
           ) : null}
         </View>

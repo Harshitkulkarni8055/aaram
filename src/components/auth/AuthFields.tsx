@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { SERVER } from '@/api/client';
 import { LanguageChips } from '@/components/note/LanguageChips';
 import { AppText, Card, Field, FieldError, SectionTitle, TextButton } from '@/components/ui';
 import { copy } from '@/constants/copy';
@@ -49,6 +50,7 @@ export function AuthFields({ form, errors, onChange, joining = false }: Props) {
           end={<TextButton label={visible ? t.hide : t.show} a11yLabel={visible ? t.hidePassword : t.showPassword} onPress={() => setVisible(!visible)} />}
         />
       </Card>
+      {SERVER ? null : (
       <Card style={styles.card}>
         <View style={styles.gap}>
           <SectionTitle>{t.home}</SectionTitle>
@@ -74,6 +76,7 @@ export function AuthFields({ form, errors, onChange, joining = false }: Props) {
           maxLength={40}
         />
       </Card>
+      )}
       <Card style={styles.card}>
         <View style={styles.gap}>
           <SectionTitle>{t.language}</SectionTitle>

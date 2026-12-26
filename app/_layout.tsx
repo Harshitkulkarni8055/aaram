@@ -17,9 +17,9 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { FloatingNav } from '@/components/nav/FloatingNav';
 import { ToastHost } from '@/components/ui/Toast';
-import { useSession, useSignedIn } from '@/store/useSession';
+import { useServerSync } from '@/api/useServerSync';
+import { isSignedIn, useSession, useSignedIn } from '@/store/useSession';
 import { useQuickNote } from '@/store/useQuickNote';
-import { readToken } from '@/lib/token';
 import { color } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -41,13 +41,14 @@ export default function RootLayout() {
   const open = useQuickNote((s) => s.open);
   const signedIn = useSignedIn();
   const ready = loaded || !!error;
+  useServerSync(signedIn);
 
   useEffect(() => { if (ready) SplashScreen.hide(); }, [ready]);
   // The token lasts one shift. Coming back to the app after that asks for a new sign-in.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       const { token, signOut } = useSession.getState();
-      if (state === 'active' && token && !readToken(token)) signOut();
+      if (state === 'active' && token && !isSignedIn(token)) signOut();
     });
     return () => sub.remove();
   }, []);
