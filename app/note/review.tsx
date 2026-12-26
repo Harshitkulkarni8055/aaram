@@ -105,14 +105,14 @@ export default function Review() {
     disablePrevention();
     router.replace(`/note/record?patientId=${patient.id}`);
   };
-  const edited = draft.text !== sampleTranscripts[draft.language];
+  const edited = !draft.isSampleTranscript || draft.text !== sampleTranscripts[draft.language];
   const confirmed = draft.proposals.filter((p) => p.status === 'accepted').length;
   const pending = draft.proposals.filter((p) => p.status === 'pending').length;
 
   return (
     <Screen form header={<ScreenHeader title={copy.note.reviewTitle} subtitle={withRoom(patient)} onBack={leave} />}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-          {voice ? <InfoNote text={copy.sampleTranscript} /> : null}
+          {voice ? <InfoNote text={draft.isSampleTranscript ? copy.sampleTranscript : copy.note.fromVoice} /> : null}
           <View style={styles.gap}>
             <View style={styles.titleRow}>
               <SectionTitle>{copy.note.original}</SectionTitle>

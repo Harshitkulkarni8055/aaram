@@ -75,6 +75,12 @@ export async function sendNote(draft: Draft, id: string, observedAt: string): Pr
   return observation.id;
 }
 
+// Speech to text. Neither the recording nor the text is saved: the nurse checks the text first.
+export const transcribe = async (patientId: string, recording: Uint8Array<ArrayBuffer>, spoken: Language) =>
+  (await api<{ transcription: { text: string } }>(
+    'POST', `/patients/${patientId}/transcriptions?language=${spoken.slice(0, 2)}`, recording, AI_TIMEOUT_MS,
+  )).transcription.text;
+
 export async function decideFact(patientId: string, fact: Proposal, accept: boolean): Promise<void> {
   try {
     await api('POST', `/patients/${patientId}/card-fields/${fact.id}/${accept ? 'confirm' : 'reject'}`,

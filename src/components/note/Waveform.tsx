@@ -1,10 +1,11 @@
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
-import { useEffect, useState } from 'react';
+import { type RefObject, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation, type SharedValue, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming,
 } from 'react-native-reanimated';
 import { soundLevel } from '@/lib/soundLevel';
+import type { Sound } from '@/lib/wav';
 import { color, motion, radius } from '@/theme';
 
 const MIN = 8;
@@ -12,13 +13,17 @@ const MAX = 56;
 const BARS = 24;
 const flat: number[] = Array(BARS).fill(0);
 
-// Reads how loud the room is while `on`. The sound itself is never kept or saved.
-export function useSoundLevels(on: boolean) {
+// Reads how loud the room is while `on`. The sound is kept only in `kept`, when given, and never written to the phone.
+export function useSoundLevels(on: boolean, kept?: RefObject<Sound[]>) {
   const levels = useSharedValue(flat);
   const [listening, setListening] = useState(false);
   const { stream } = useAudioStream({
     sampleRate: 16000,
-    onBuffer: ({ data }) => levels.set([...levels.get().slice(1), soundLevel(new Float32Array(data))]),
+    onBuffer: ({ data, sampleRate, channels }) => {
+      const samples = new Float32Array(data);
+      levels.set([...levels.get().slice(1), soundLevel(samples)]);
+      kept?.current.push({ samples, sampleRate, channels });
+    },
   });
   useEffect(() => {
     if (!on || !stream) return; // no stream on web

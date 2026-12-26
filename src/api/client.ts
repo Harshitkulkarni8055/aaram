@@ -16,8 +16,9 @@ let onSignedOut = () => {};
 export const setToken = (next: string | null) => { token = next; };
 export const setSignedOutHandler = (handler: () => void) => { onSignedOut = handler; };
 
-export async function api<T>(method: 'GET' | 'POST', path: string, body?: object, timeoutMs = TIMEOUT_MS): Promise<T> {
+export async function api<T>(method: 'GET' | 'POST', path: string, body?: object | Uint8Array<ArrayBuffer>, timeoutMs = TIMEOUT_MS): Promise<T> {
   const sent = token;
+  const type = body instanceof Uint8Array ? 'audio/wav' : 'application/json';
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response: Response;
@@ -25,8 +26,8 @@ export async function api<T>(method: 'GET' | 'POST', path: string, body?: object
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
-      headers: { ...(sent ? { Authorization: `Bearer ${sent}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: { ...(sent ? { Authorization: `Bearer ${sent}` } : {}), ...(body ? { 'Content-Type': type } : {}) },
+      body: body instanceof Uint8Array ? body : body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
     text = await response.text();
