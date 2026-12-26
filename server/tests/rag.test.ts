@@ -143,7 +143,7 @@ describe("answerQuestion", () => {
     await addFact(water, "pending", "Water", "bedtime_drink");
     const drink = await answerQuestion(scope, "milk?", answersFrom(/milk/i));
     expect(drink.conflicts).toMatchObject([
-      { sourceIds: [milk, water], texts: ["bedtime drink: Milk", "bedtime drink: Water"] },
+      { sourceIds: [milk, water], texts: ["bedtime drink (preference): Milk", "bedtime drink (preference): Water"] },
     ]);
     expect((await answerQuestion(scope, "walks?", answersFrom(/Walks/))).conflicts).toEqual([]);
   });
