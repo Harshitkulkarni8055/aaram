@@ -201,6 +201,16 @@ After pulling changes, run `npm install` and `npm run migrate`. Never edit a mig
 - Visitor consent can't be withdrawn.
 - Lists return no totals.
 
+**AI**
+
+A nurse must check every suggested fact against its note, above all medicine doses.
+
+- A suggested medicine can lack its dose when the dose is in another sentence ("Insulin. 10 units at night.") or the medicine is named again without it ("Insulin 10 units. Asked about insulin.").
+- If a sentence has two doses, a fact with only one is accepted: "5 mg morning" from "5 mg morning and 10 mg night".
+- A medicine without a dose is refused if its sentence has any other number: "Takes insulin and walks 2 km".
+- Numbers written as words, such as "ten units", are not checked in facts or handovers.
+- A reply is sometimes cut off. A question then returns `503` and works when asked again; the worker retries notes by itself.
+
 ## Integration readiness
 
 | Part | State |
