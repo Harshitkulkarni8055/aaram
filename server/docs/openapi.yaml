@@ -1,0 +1,1218 @@
+openapi: 3.1.0
+info:
+  title: Aaram API
+  version: 1.0.0
+  description: |
+    Nursing continuity and patient care assistance. See API_REFERENCE.md for
+    behaviour and workflows.
+
+    Unknown body and query properties are ignored. Text is trimmed, and must
+    not be blank or contain NUL characters. Timestamps are ISO 8601 with a
+    time zone offset; responses use UTC.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+  - url: http://{host}:3000/api/v1
+    description: Development over the local network
+    variables:
+      host:
+        default: 192.168.1.20
+        description: IPv4 address of the computer running the backend
+security:
+  - bearerAuth: []
+tags:
+  - name: System
+  - name: Authentication
+  - name: Patients
+  - name: Assignments
+  - name: Observations
+  - name: Card fields
+  - name: Handovers
+  - name: Visitors
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      operationId: getHealth
+      summary: Check the API and its database
+      security: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          description: The database cannot be reached
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Log in
+      description: |
+        Allows 5 failed attempts per account and client IP, and 100 attempts
+        per client IP, every 15 minutes.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LoginResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401":
+          description: Wrong email or password, or the account is inactive
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Invalid email or password }
+        "429":
+          description: Too many attempts
+          headers:
+            Retry-After:
+              description: Seconds to wait
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              example: { error: Too many login attempts. Try again later. }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      summary: Cancel the token used for this request
+      responses:
+        "204":
+          description: Logged out
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /auth/me:
+    get:
+      tags: [Authentication]
+      operationId: getMe
+      summary: Get the signed-in user
+      responses:
+        "200":
+          description: The signed-in user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [user]
+                properties:
+                  user: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /nurses:
+    get:
+      tags: [Assignments]
+      operationId: listNurses
+      summary: List active nurses (administrators only)
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Active nurses, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [nurses]
+                properties:
+                  nurses:
+                    type: array
+                    items: { $ref: "#/components/schemas/Nurse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients:
+    get:
+      tags: [Patients]
+      operationId: listPatients
+      summary: List the active patients the user may access
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Patients, by name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [patients]
+                properties:
+                  patients:
+                    type: array
+                    items: { $ref: "#/components/schemas/Patient" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    post:
+      tags: [Patients]
+      operationId: createPatient
+      summary: Create a patient (administrators only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePatient" }
+      responses:
+        "201": { $ref: "#/components/responses/Patient" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Patients]
+      operationId: getPatient
+      summary: Get a patient
+      responses:
+        "200": { $ref: "#/components/responses/Patient" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    patch:
+      tags: [Patients]
+      operationId: updatePatient
+      summary: Update a patient (administrators only)
+      description: |
+        Send at least one property. This also works on inactive patients, so
+        `is_active` can be used to reactivate one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePatient" }
+      responses:
+        "200": { $ref: "#/components/responses/Patient" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/assignments:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Assignments]
+      operationId: listAssignments
+      summary: List the nurses currently assigned (not paginated)
+      responses:
+        "200":
+          description: Active assignments, by nurse name
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [assignments]
+                properties:
+                  assignments:
+                    type: array
+                    items: { $ref: "#/components/schemas/Assignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    post:
+      tags: [Assignments]
+      operationId: assignNurse
+      summary: Assign a nurse (administrators only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nurse_id]
+              properties:
+                nurse_id: { $ref: "#/components/schemas/Id" }
+      responses:
+        "201": { $ref: "#/components/responses/Assignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/assignments/{assignmentId}/end:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/AssignmentId"
+    post:
+      tags: [Assignments]
+      operationId: endAssignment
+      summary: End an assignment (administrators only)
+      responses:
+        "200": { $ref: "#/components/responses/Assignment" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/observations:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Observations]
+      operationId: listObservations
+      summary: List a patient's notes, newest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Notes, by observed_at
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [observations]
+                properties:
+                  observations:
+                    type: array
+                    items: { $ref: "#/components/schemas/Observation" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    post:
+      tags: [Observations]
+      operationId: createObservation
+      summary: Save a note
+      description: |
+        Safe to retry with the same `client_note_id`. The original text can
+        never be changed or deleted; use a revision to correct it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateObservation" }
+      responses:
+        "200":
+          description: Already saved by an earlier request with this ID
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ObservationResponse" }
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ObservationResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/observations/{observationId}:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/ObservationId"
+    get:
+      tags: [Observations]
+      operationId: getObservation
+      summary: Get a note with all its corrections
+      responses:
+        "200":
+          description: The note
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [observation]
+                properties:
+                  observation:
+                    allOf:
+                      - $ref: "#/components/schemas/Observation"
+                      - type: object
+                        required: [revisions]
+                        properties:
+                          revisions:
+                            type: array
+                            description: Oldest first
+                            items: { $ref: "#/components/schemas/Revision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/observations/{observationId}/revisions:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/ObservationId"
+    post:
+      tags: [Observations]
+      operationId: reviseObservation
+      summary: Correct a note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateRevision" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [revision]
+                properties:
+                  revision: { $ref: "#/components/schemas/Revision" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/card-fields:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Card fields]
+      operationId: listCardFields
+      summary: List a patient's facts with one status
+      parameters:
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/CardFieldStatus"
+            default: confirmed
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Facts, by type and key
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [card_fields]
+                properties:
+                  card_fields:
+                    type: array
+                    items: { $ref: "#/components/schemas/ListedCardField" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/card-fields/{fieldId}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/FieldId"
+    post:
+      tags: [Card fields]
+      operationId: confirmCardField
+      summary: Confirm a pending fact
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                supersedes:
+                  $ref: "#/components/schemas/Id"
+                  description: |
+                    The confirmed fact being replaced. Required when there is
+                    one; otherwise it must be left out.
+      responses:
+        "200": { $ref: "#/components/responses/CardField" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Conflicts with a confirmed fact, or is no longer pending
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CardConflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/card-fields/{fieldId}/reject:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/FieldId"
+    post:
+      tags: [Card fields]
+      operationId: rejectCardField
+      summary: Reject a pending fact
+      responses:
+        "200": { $ref: "#/components/responses/CardField" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/handovers:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Handovers]
+      operationId: listHandovers
+      summary: List a patient's handovers, newest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Handovers, by created_at
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [handovers]
+                properties:
+                  handovers:
+                    type: array
+                    items: { $ref: "#/components/schemas/Handover" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    post:
+      tags: [Handovers]
+      operationId: createHandover
+      summary: Save a handover draft (nurses only)
+      description: The signed-in nurse becomes the outgoing nurse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateHandover" }
+      responses:
+        "201": { $ref: "#/components/responses/Handover" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/handovers/{handoverId}:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/HandoverId"
+    get:
+      tags: [Handovers]
+      operationId: getHandover
+      summary: Get a handover
+      responses:
+        "200": { $ref: "#/components/responses/Handover" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/handovers/{handoverId}/confirm:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/HandoverId"
+    post:
+      tags: [Handovers]
+      operationId: confirmHandover
+      summary: Confirm a draft (outgoing nurse only)
+      responses:
+        "200": { $ref: "#/components/responses/Handover" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/handovers/{handoverId}/acknowledge:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/HandoverId"
+    post:
+      tags: [Handovers]
+      operationId: acknowledgeHandover
+      summary: Acknowledge a confirmed handover (incoming nurse only)
+      description: |
+        If no incoming nurse was named, any other assigned nurse may
+        acknowledge and is recorded as the incoming nurse.
+      responses:
+        "200": { $ref: "#/components/responses/Handover" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/visitors:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Visitors]
+      operationId: listVisitors
+      summary: List a patient's visitors, latest first
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Visitors, by visited_at
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [visitors]
+                properties:
+                  visitors:
+                    type: array
+                    items: { $ref: "#/components/schemas/Visitor" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    post:
+      tags: [Visitors]
+      operationId: createVisitor
+      summary: Record a visitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateVisitor" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [visitor]
+                properties:
+                  visitor: { $ref: "#/components/schemas/Visitor" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: From POST /auth/login; valid for eight hours
+
+  parameters:
+    PatientId:
+      name: patientId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    AssignmentId:
+      name: assignmentId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    ObservationId:
+      name: observationId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    FieldId:
+      name: fieldId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    HandoverId:
+      name: handoverId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Offset:
+      name: offset
+      in: query
+      schema: { type: integer, minimum: 0, maximum: 1000000, default: 0 }
+
+  responses:
+    Patient:
+      description: The patient
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [patient]
+            properties:
+              patient: { $ref: "#/components/schemas/Patient" }
+    Assignment:
+      description: The assignment
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [assignment]
+            properties:
+              assignment: { $ref: "#/components/schemas/Assignment" }
+    CardField:
+      description: The updated fact
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [card_field]
+            properties:
+              card_field: { $ref: "#/components/schemas/CardField" }
+    Handover:
+      description: The handover
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [handover]
+            properties:
+              handover: { $ref: "#/components/schemas/Handover" }
+    BadRequest:
+      description: Invalid input; the message names the fields
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: "Invalid capture_type, raw_transcript" }
+    Unauthorized:
+      description: Missing, expired or cancelled token, or inactive account
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Invalid or expired token }
+    Forbidden:
+      description: The user's role or part in the handover does not allow this
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Administrator access required }
+    NotFound:
+      description: Does not exist, or the user may not access it
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Patient not found or unavailable }
+    Conflict:
+      description: Does not fit the current state of the record
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Note ID already used }
+    Unexpected:
+      description: |
+        Any other error, such as 413 for a body over 1 MB or 500 for a server
+        failure
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: Internal server error }
+
+  schemas:
+    Id:
+      type: string
+      format: uuid
+    Timestamp:
+      type: string
+      format: date-time
+    NullableId:
+      type: [string, "null"]
+      format: uuid
+    NullableTimestamp:
+      type: [string, "null"]
+      format: date-time
+    Language:
+      type: string
+      pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$"
+      examples: [te]
+    MediaRef:
+      type: string
+      maxLength: 500
+      pattern: "^[A-Za-z0-9_-]+([./][A-Za-z0-9_-]+)*$"
+      description: A storage key, not a URL. The API does not store files.
+      examples: [visitors/mary-thomas.jpg]
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        details: { type: object }
+
+    CardConflict:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        details:
+          type: object
+          description: Present only for a conflict with a confirmed fact
+          required: [conflicting_field]
+          properties:
+            conflicting_field: { $ref: "#/components/schemas/ConflictingField" }
+
+    Health:
+      type: object
+      required: [status, database]
+      properties:
+        status: { type: string, enum: [healthy, unhealthy] }
+        database: { type: string, enum: [connected, disconnected] }
+        timestamp: { $ref: "#/components/schemas/Timestamp" }
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password:
+          type: string
+          minLength: 1
+          description: At most 72 bytes in UTF-8
+      example: { email: anjali@aaram.test, password: AaramDemo@123 }
+
+    LoginResponse:
+      type: object
+      required: [token, token_type, expires_in, user]
+      properties:
+        token: { type: string }
+        token_type: { type: string, const: Bearer }
+        expires_in: { type: integer, description: Seconds, examples: [28800] }
+        user: { $ref: "#/components/schemas/User" }
+
+    User:
+      type: object
+      required: [id, full_name, email, role]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        full_name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [nurse, admin] }
+
+    Nurse:
+      type: object
+      required: [id, full_name, email]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        full_name: { type: string }
+        email: { type: string }
+
+    Patient:
+      type: object
+      required:
+        - id
+        - patient_code
+        - full_name
+        - date_of_birth
+        - room_number
+        - preferred_language
+        - photo_ref
+        - is_active
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        patient_code: { type: string }
+        full_name: { type: string }
+        date_of_birth: { type: [string, "null"], format: date }
+        room_number: { type: [string, "null"] }
+        preferred_language: { type: [string, "null"] }
+        photo_ref: { type: [string, "null"] }
+        is_active: { type: boolean }
+
+    PatientFields:
+      type: object
+      properties:
+        patient_code:
+          type: string
+          pattern: "^[A-Z0-9-]{1,32}$"
+          description: Unique
+        full_name: { type: string, minLength: 1, maxLength: 200 }
+        date_of_birth:
+          type: [string, "null"]
+          format: date
+          description: From 1900-01-01 to today
+        room_number: { type: [string, "null"], minLength: 1, maxLength: 20 }
+        preferred_language:
+          anyOf:
+            - $ref: "#/components/schemas/Language"
+            - type: "null"
+        photo_ref:
+          anyOf:
+            - $ref: "#/components/schemas/MediaRef"
+            - type: "null"
+
+    CreatePatient:
+      allOf:
+        - $ref: "#/components/schemas/PatientFields"
+        - type: object
+          required: [patient_code, full_name]
+      example:
+        patient_code: P-100
+        full_name: Asha Patel
+        date_of_birth: "1949-04-02"
+        room_number: "110"
+        preferred_language: hi
+
+    UpdatePatient:
+      allOf:
+        - $ref: "#/components/schemas/PatientFields"
+        - type: object
+          minProperties: 1
+          properties:
+            is_active: { type: boolean }
+      example: { room_number: "111" }
+
+    Assignment:
+      type: object
+      required: [id, patient_id, nurse_id, nurse_name, assigned_at, ended_at]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        patient_id: { $ref: "#/components/schemas/Id" }
+        nurse_id: { $ref: "#/components/schemas/Id" }
+        nurse_name: { type: string }
+        assigned_at: { $ref: "#/components/schemas/Timestamp" }
+        ended_at: { $ref: "#/components/schemas/NullableTimestamp" }
+
+    ProcessingStatus:
+      type: [string, "null"]
+      enum: [pending, processing, completed, failed, null]
+      description: |
+        Automation status of the note's current version. Null if it was never
+        queued.
+
+    Observation:
+      type: object
+      required:
+        - id
+        - patient_id
+        - author_id
+        - author_name
+        - capture_type
+        - raw_transcript
+        - current_text
+        - revision_id
+        - revision_number
+        - audio_ref
+        - language
+        - client_note_id
+        - observed_at
+        - created_at
+        - processing_status
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        patient_id: { $ref: "#/components/schemas/Id" }
+        author_id: { $ref: "#/components/schemas/Id" }
+        author_name: { type: string }
+        capture_type: { type: string, enum: [voice, text] }
+        raw_transcript:
+          type: string
+          description: The original text, which never changes
+        current_text:
+          type: string
+          description: The latest correction, or the original. Show this one.
+        revision_id:
+          $ref: "#/components/schemas/NullableId"
+          description: The correction shown in current_text
+        revision_number:
+          type: integer
+          minimum: 0
+          description: 0 when never corrected
+        audio_ref: { type: [string, "null"] }
+        language: { type: string }
+        client_note_id: { $ref: "#/components/schemas/Id" }
+        observed_at: { $ref: "#/components/schemas/Timestamp" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+        processing_status: { $ref: "#/components/schemas/ProcessingStatus" }
+
+    ObservationResponse:
+      type: object
+      required: [observation]
+      properties:
+        observation: { $ref: "#/components/schemas/Observation" }
+
+    CreateObservation:
+      type: object
+      required: [capture_type, raw_transcript]
+      properties:
+        capture_type: { type: string, enum: [voice, text] }
+        raw_transcript: { type: string, minLength: 1, maxLength: 10000 }
+        audio_ref:
+          $ref: "#/components/schemas/MediaRef"
+          description: Allowed only when capture_type is voice
+        language:
+          $ref: "#/components/schemas/Language"
+          default: en
+        client_note_id:
+          $ref: "#/components/schemas/Id"
+          description: Generated by the app, once per note. Always send it.
+        observed_at:
+          $ref: "#/components/schemas/Timestamp"
+          description: |
+            Defaults to now. After 1970 and at most 5 minutes in the future.
+      example:
+        capture_type: voice
+        raw_transcript: Lakshmi asked for warm water at bedtime.
+        language: en
+        client_note_id: 3f0c2b8e-7a51-4d0e-9a55-2f1f6f0b9c11
+        observed_at: "2026-01-05T21:15:00+05:30"
+
+    Revision:
+      type: object
+      required:
+        - id
+        - observation_id
+        - edited_by
+        - edited_by_name
+        - revised_text
+        - revision_number
+        - edit_reason
+        - created_at
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        observation_id: { $ref: "#/components/schemas/Id" }
+        edited_by: { $ref: "#/components/schemas/Id" }
+        edited_by_name: { type: string }
+        revised_text: { type: string }
+        revision_number: { type: integer, minimum: 1 }
+        edit_reason: { type: [string, "null"] }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+
+    CreateRevision:
+      type: object
+      required: [revised_text]
+      properties:
+        revised_text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: The full corrected text, different from the current text
+        edit_reason: { type: string, minLength: 1, maxLength: 500 }
+      example:
+        revised_text: Lakshmi asked for lukewarm water at bedtime.
+        edit_reason: Clarified temperature
+
+    CardFieldStatus:
+      type: string
+      enum: [pending, confirmed, rejected, superseded]
+
+    ConflictingField:
+      type: object
+      required: [id, field_value]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        field_value: { type: string }
+
+    CardField:
+      type: object
+      required:
+        - id
+        - patient_id
+        - source_observation_id
+        - source_revision_id
+        - processing_job_id
+        - field_type
+        - field_key
+        - field_value
+        - source_excerpt
+        - status
+        - confirmed_by
+        - confirmed_by_name
+        - confirmed_at
+        - created_at
+        - updated_at
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        patient_id: { $ref: "#/components/schemas/Id" }
+        source_observation_id: { $ref: "#/components/schemas/Id" }
+        source_revision_id:
+          $ref: "#/components/schemas/NullableId"
+          description: Null if the fact came from the original note
+        processing_job_id: { $ref: "#/components/schemas/NullableId" }
+        field_type:
+          type: string
+          enum: [preference, avoid, care_need, family_contact, medical_flag]
+        field_key: { type: string, examples: [bedtime_drink] }
+        field_value: { type: string }
+        source_excerpt: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/CardFieldStatus" }
+        confirmed_by: { $ref: "#/components/schemas/NullableId" }
+        confirmed_by_name: { type: [string, "null"] }
+        confirmed_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+        updated_at: { $ref: "#/components/schemas/Timestamp" }
+
+    ListedCardField:
+      allOf:
+        - $ref: "#/components/schemas/CardField"
+        - type: object
+          required: [source_is_current, conflicting_field]
+          properties:
+            source_is_current:
+              type: boolean
+              description: False if the note was corrected after this was drawn
+            conflicting_field:
+              description: The confirmed fact this pending one would replace
+              anyOf:
+                - $ref: "#/components/schemas/ConflictingField"
+                - type: "null"
+
+    Handover:
+      type: object
+      required:
+        - id
+        - patient_id
+        - outgoing_nurse_id
+        - outgoing_nurse_name
+        - incoming_nurse_id
+        - incoming_nurse_name
+        - period_start
+        - period_end
+        - summary
+        - status
+        - is_generated
+        - confirmed_at
+        - acknowledged_at
+        - created_at
+        - source_observation_ids
+        - items
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        patient_id: { $ref: "#/components/schemas/Id" }
+        outgoing_nurse_id: { $ref: "#/components/schemas/Id" }
+        outgoing_nurse_name: { type: string }
+        incoming_nurse_id: { $ref: "#/components/schemas/NullableId" }
+        incoming_nurse_name: { type: [string, "null"] }
+        period_start: { $ref: "#/components/schemas/Timestamp" }
+        period_end: { $ref: "#/components/schemas/Timestamp" }
+        summary: { type: string }
+        status: { type: string, enum: [draft, confirmed, acknowledged] }
+        is_generated:
+          type: boolean
+          description: True if automation wrote the draft
+        confirmed_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        acknowledged_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+        source_observation_ids:
+          type: array
+          items: { $ref: "#/components/schemas/Id" }
+        items:
+          type: array
+          description: The points of a generated draft; empty otherwise
+          items:
+            type: object
+            required: [text, source_observation_ids]
+            properties:
+              text: { type: string }
+              source_observation_ids:
+                type: array
+                items: { $ref: "#/components/schemas/Id" }
+
+    CreateHandover:
+      type: object
+      required: [period_start, period_end, summary, source_observation_ids]
+      properties:
+        incoming_nurse_id:
+          $ref: "#/components/schemas/Id"
+          description: Another active nurse assigned to this patient
+        period_start:
+          $ref: "#/components/schemas/Timestamp"
+          description: At most 5 minutes in the future
+        period_end:
+          $ref: "#/components/schemas/Timestamp"
+          description: Not before period_start; at most 24 hours in the future
+        summary: { type: string, minLength: 1, maxLength: 20000 }
+        source_observation_ids:
+          type: array
+          maxItems: 500
+          description: Notes of this patient; may be empty
+          items: { $ref: "#/components/schemas/Id" }
+      example:
+        incoming_nurse_id: 00000000-0000-4000-8000-000000000004
+        period_start: "2026-01-05T14:00:00+05:30"
+        period_end: "2026-01-05T22:00:00+05:30"
+        summary: Lakshmi settled well after lukewarm water.
+        source_observation_ids: [20000000-0000-4000-8000-000000000002]
+
+    Visitor:
+      type: object
+      required:
+        - id
+        - patient_id
+        - recorded_by
+        - recorded_by_name
+        - full_name
+        - relationship
+        - visit_purpose
+        - caption
+        - photo_ref
+        - voice_message_ref
+        - consent_given
+        - consent_at
+        - visited_at
+        - created_at
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        patient_id: { $ref: "#/components/schemas/Id" }
+        recorded_by: { $ref: "#/components/schemas/Id" }
+        recorded_by_name: { type: string }
+        full_name: { type: string }
+        relationship: { type: [string, "null"] }
+        visit_purpose: { type: [string, "null"] }
+        caption: { type: [string, "null"] }
+        photo_ref: { type: [string, "null"] }
+        voice_message_ref: { type: [string, "null"] }
+        consent_given: { type: boolean }
+        consent_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        visited_at: { $ref: "#/components/schemas/Timestamp" }
+        created_at: { $ref: "#/components/schemas/Timestamp" }
+
+    CreateVisitor:
+      type: object
+      required: [full_name]
+      properties:
+        full_name: { type: string, minLength: 1, maxLength: 200 }
+        relationship: { type: string, minLength: 1, maxLength: 100 }
+        visit_purpose: { type: string, minLength: 1, maxLength: 500 }
+        caption: { type: string, minLength: 1, maxLength: 500 }
+        photo_ref: { $ref: "#/components/schemas/MediaRef" }
+        voice_message_ref: { $ref: "#/components/schemas/MediaRef" }
+        consent_given:
+          type: boolean
+          default: false
+          description: Must be true to send photo_ref or voice_message_ref
+        visited_at:
+          $ref: "#/components/schemas/Timestamp"
+          description: Defaults to now; at most 5 minutes in the future
+      example:
+        full_name: Mary Thomas
+        relationship: Daughter
+        photo_ref: visitors/mary-thomas.jpg
+        consent_given: true
