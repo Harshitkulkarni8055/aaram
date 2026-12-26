@@ -829,7 +829,7 @@ paths:
                 type: object
                 required: [contact]
                 properties:
-                  contact: 
+                  contact:
                     oneOf:
                       - $ref: "#/components/schemas/Contact"
                       - type: "null"
