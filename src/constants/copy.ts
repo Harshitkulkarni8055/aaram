@@ -257,6 +257,28 @@ export const copy = {
     noPhoto: (name: string) => `No photo of ${name}`,
   },
 
+  // Only with the server.
+  contact: {
+    title: 'First contact', none: 'No first contact yet. Ask an administrator to add one.',
+    call: (name: string) => `Call ${name}`, callFailed: 'This phone cannot make the call. Dial the number yourself.',
+    people: 'Visitors', id: 'An approval means the first contact knows this name. Always check photo ID before you let someone in.',
+    empty: 'No visitors recorded yet.', add: 'Add a new visitor',
+    status: { not_checked: 'Not checked', waiting: 'Waiting for an answer', approved: 'Approved', refused: 'Not recognised' },
+    asked: (name: string) => `${name} was asked by email.`,
+    notSent: 'The email was not sent. Call the first contact, or send it again.',
+    expired: 'The link in the email has expired. Call the first contact, or send it again.',
+    byEmail: (name: string, time: string) => `${name} answered by email, ${time}`,
+    byPhone: (name: string, nurse: string, time: string) => `${name} answered by phone. Recorded by ${nurse}, ${time}`,
+    stop: 'The first contact does not know this person. Do not let them in, and tell the person in charge.',
+    resend: 'Send email again', resent: 'Email sent', phone: 'Record a phone answer',
+    ask: (contact: string, visitor: string) => `Call ${contact}. Do they know ${visitor}?`,
+    askHelp: 'Record only what the first contact told you. Your name is saved with the answer, and it cannot be changed.',
+    yes: 'Yes, they know them', no: 'No, they do not', recorded: 'Answer recorded',
+    formTitle: 'New visitor', formHelp: 'If this person is already approved in the list, you do not need to add them again.',
+    willAsk: (name: string) => `${name} will get an email asking whether they know this person.`,
+    save: 'Save and ask', saveOnly: 'Save', saving: 'Sending…', sent: 'Saved. The first contact has been asked.', saved: 'Visitor saved',
+  },
+
   visitor: {
     title: 'Add visitor', editTitle: 'Edit visitor', name: 'Name', nameError: 'Enter the visitor’s name.',
     relationship: 'Relationship', relationshipError: 'Enter the relationship.', relationshipOther: 'Enter the relationship',

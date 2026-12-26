@@ -16,7 +16,7 @@ A nursing handover app for Indian old age homes. A nurse opens it at the start o
 
 The app runs in two ways:
 
-- **With the server** (`server/`): real sign-in and saved notes, voice notes turned into text, facts suggested by AI, an Ask tab, and handovers drafted by AI. A nurse checks everything AI writes. Sign-up, visitors, room editing, moving a patient to another nurse, rejecting a handover and the activity log are not connected yet.
+- **With the server** (`server/`): real sign-in and saved notes, voice notes turned into text, facts suggested by AI, an Ask tab, and handovers drafted by AI. A nurse checks everything AI writes. Each patient can have a first contact, who is asked by email whether they know a new visitor (see below). Sign-up, visitor photos and messages, room editing, moving a patient to another nurse, rejecting a handover and the activity log are not connected yet.
 - **On its own**, as described above: sample data in memory, with no network or AI. The sign-in is a placeholder, so do not use a real password. Voice notes use a sample sentence, and everything resets when the app restarts.
 
 ## Run it
@@ -44,6 +44,12 @@ Scan the QR code with Expo Go on Android, or with the Camera app on iPhone.
 3. Start the app again with `npx expo start --clear`. The demo accounts are in [server/docs/API_REFERENCE.md](server/docs/API_REFERENCE.md#demo-accounts).
 
 Notes, questions and recordings are sent to Sarvam AI, so use made-up patients only.
+
+#### First contact
+
+An administrator sets each patient's first contact (`PUT /patients/{patientId}/contact`, in the Postman collection). When a nurse adds a new visitor, that contact gets an email with a one-use link and answers Yes or No. The nurse can also call them and record the answer, and always checks photo ID.
+
+To send emails, fill in `MAIL_USER`, `MAIL_APP_PASSWORD` and `PUBLIC_URL` in `server/.env`. With a computer's Wi-Fi address in `PUBLIC_URL`, the link opens only on that Wi-Fi.
 
 ### On its own
 

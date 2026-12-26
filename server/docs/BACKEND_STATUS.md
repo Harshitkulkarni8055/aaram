@@ -17,7 +17,7 @@ Covered by automated tests unless listed under [Not tested](#not-tested).
 - **Observations:** voice transcripts and typed notes, safe retries, corrections, permanent originals
 - **Card fields:** review of proposed facts, conflict handling (including a food or drink both liked and avoided), source references
 - **Handovers:** draft, confirm, acknowledge, with source notes
-- **Visitors:** records, with consent required for media references
+- **Visitors:** records, with consent required for media references; a first contact who confirms by email or phone that they know a new visitor
 - **Automation support:** job queue, storage of proposed facts, handover points with their notes, storage of note embeddings, patient-scoped reading, text search and vector search ([RAG_INTEGRATION.md](RAG_INTEGRATION.md))
 - **Audit log:** every change to patient records, written in the same transaction as the change
 
@@ -91,6 +91,7 @@ The compiled server was also stressed on 24.15.0. Three copies answered about 29
 | Note embeddings and vector search | `embeddings.test.ts` |
 | Confirming, rejecting, conflicts | `card-fields.test.ts` |
 | Handover steps and sources | `handovers.test.ts` |
+| First contact and visitor checks (fake email) | `visitor-checks.test.ts` |
 | Rollback, lost connections, simultaneous requests, odd input | `robustness.test.ts` |
 | Documents matching the API | `api-contract.test.ts` |
 | Everything else | `config`, `patient-scope`, `patients-admin`, `seed` and `visitors` tests |
@@ -142,6 +143,11 @@ Under `/api/v1`. Details are in [API_REFERENCE.md](API_REFERENCE.md).
 | POST | `/patients/{patientId}/handovers/generate` | Assigned nurse; needs the AI settings |
 | POST | `/patients/{patientId}/questions` | Patient access; needs the AI settings |
 | GET, POST | `/patients/{patientId}/visitors` | Patient access |
+| POST | `/patients/{patientId}/visitors/{visitorId}/check-email` | Patient access; needs the email settings |
+| POST | `/patients/{patientId}/visitors/{visitorId}/check-phone` | Patient access |
+| GET | `/patients/{patientId}/contact` | Patient access |
+| PUT | `/patients/{patientId}/contact` | Administrator |
+| GET, POST | `/visitor-check/{token}` (not under `/api/v1`) | Anyone with the emailed link |
 
 "Patient access" means an assigned nurse or an administrator.
 

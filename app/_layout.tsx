@@ -30,7 +30,7 @@ const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c
 // Screens closed with an X rise from the bottom. The rest slide in from the side.
 // Every screen here needs a sign-in. A new screen must be added to one of these lists, or anyone can open it.
 const PAGES = ['(tabs)', 'patient/[id]', 'profile', 'audit'];
-const TASKS = ['handover', 'note/record', 'note/type', 'note/review', 'visitor/new'];
+const TASKS = ['handover', 'note/record', 'note/type', 'note/review', 'visitor/new', 'visitor/check'];
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({

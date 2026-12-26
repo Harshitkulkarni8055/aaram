@@ -735,6 +735,7 @@ paths:
       tags: [Visitors]
       operationId: createVisitor
       summary: Record a visitor
+      description: Also emails the first contact, if there is one, to ask whether they know the visitor.
       requestBody:
         required: true
         content:
@@ -752,6 +753,113 @@ paths:
                   visitor: { $ref: "#/components/schemas/Visitor" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/visitors/{visitorId}/check-email:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/VisitorId"
+    post:
+      tags: [Visitors]
+      operationId: resendVisitorCheck
+      summary: Email the first contact again; the earlier link stops working
+      responses:
+        "200":
+          description: Saved. check_email_sent_at is null if the email failed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [visitor]
+                properties:
+                  visitor: { $ref: "#/components/schemas/Visitor" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/visitors/{visitorId}/check-phone:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+      - $ref: "#/components/parameters/VisitorId"
+    post:
+      tags: [Visitors]
+      operationId: recordVisitorPhoneCheck
+      summary: Record what the first contact said on the phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [known]
+              properties:
+                known: { type: boolean }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [visitor]
+                properties:
+                  visitor: { $ref: "#/components/schemas/Visitor" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        default: { $ref: "#/components/responses/Unexpected" }
+
+  /patients/{patientId}/contact:
+    parameters:
+      - $ref: "#/components/parameters/PatientId"
+    get:
+      tags: [Visitors]
+      operationId: getFirstContact
+      summary: Get the patient's first contact
+      responses:
+        "200":
+          description: The contact, or null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contact]
+                properties:
+                  contact: 
+                    oneOf:
+                      - $ref: "#/components/schemas/Contact"
+                      - type: "null"
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Unexpected" }
+    put:
+      tags: [Visitors]
+      operationId: setFirstContact
+      summary: Set or replace the first contact (administrator)
+      description: Links already sent to an earlier contact stop working.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetContact" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [contact]
+                properties:
+                  contact: { $ref: "#/components/schemas/Contact" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Unexpected" }
 
@@ -781,6 +889,11 @@ components:
       schema: { $ref: "#/components/schemas/Id" }
     FieldId:
       name: fieldId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/Id" }
+    VisitorId:
+      name: visitorId
       in: path
       required: true
       schema: { $ref: "#/components/schemas/Id" }
@@ -1401,7 +1514,26 @@ components:
         - consent_at
         - visited_at
         - created_at
+        - check_status
+        - check_method
+        - check_contact_name
+        - checked_by_name
+        - checked_at
+        - check_email_sent_at
+        - check_expires_at
       properties:
+        check_status:
+          type: string
+          enum: [not_checked, waiting, approved, refused]
+          description: Whether the first contact knows this visitor
+        check_method: { type: [string, "null"], enum: [email, phone, null] }
+        check_contact_name: { type: [string, "null"] }
+        checked_by_name:
+          type: [string, "null"]
+          description: The nurse who called; null for an answer by email
+        checked_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        check_email_sent_at: { $ref: "#/components/schemas/NullableTimestamp" }
+        check_expires_at: { $ref: "#/components/schemas/NullableTimestamp" }
         id: { $ref: "#/components/schemas/Id" }
         patient_id: { $ref: "#/components/schemas/Id" }
         recorded_by: { $ref: "#/components/schemas/Id" }
@@ -1416,6 +1548,31 @@ components:
         consent_at: { $ref: "#/components/schemas/NullableTimestamp" }
         visited_at: { $ref: "#/components/schemas/Timestamp" }
         created_at: { $ref: "#/components/schemas/Timestamp" }
+
+    SetContact:
+      type: object
+      required: [full_name, relationship, email, phone]
+      properties:
+        full_name: { type: string, minLength: 1, maxLength: 200 }
+        relationship: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: string, pattern: "^\\+?[0-9][0-9 -]{6,19}$" }
+      example:
+        full_name: Suresh Devi
+        relationship: Son
+        email: suresh@example.com
+        phone: +91 98765 43210
+
+    Contact:
+      type: object
+      required: [patient_id, full_name, relationship, email, phone, updated_at]
+      properties:
+        patient_id: { $ref: "#/components/schemas/Id" }
+        full_name: { type: string }
+        relationship: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        updated_at: { $ref: "#/components/schemas/Timestamp" }
 
     CreateVisitor:
       type: object

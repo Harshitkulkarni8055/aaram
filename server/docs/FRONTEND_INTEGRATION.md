@@ -336,6 +336,13 @@ export interface Visitor {
   consent_at: string | null;
   visited_at: string;
   created_at: string;
+  check_status: "not_checked" | "waiting" | "approved" | "refused";
+  check_method: "email" | "phone" | null;
+  check_contact_name: string | null;
+  checked_by_name: string | null;
+  checked_at: string | null;
+  check_email_sent_at: string | null;
+  check_expires_at: string | null;
 }
 ```
 

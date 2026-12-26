@@ -15,6 +15,7 @@ import {
   text,
 } from "../validation.js";
 import { cardFieldRouter } from "./card-field.routes.js";
+import { contactRouter } from "./contact.routes.js";
 import { handoverRouter } from "./handover.routes.js";
 import { observationRouter } from "./observation.routes.js";
 import { questionRouter } from "./question.routes.js";
@@ -132,3 +133,4 @@ patientRouter.use(
   transcriptionRouter
 );
 patientRouter.use("/:patientId/visitors", requirePatientAccess, visitorRouter);
+patientRouter.use("/:patientId/contact", requirePatientAccess, contactRouter);

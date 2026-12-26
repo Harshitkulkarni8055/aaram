@@ -17,7 +17,18 @@ const COLUMNS = `id, patient_id, recorded_by,
     AS recorded_by_name,
   full_name, relationship,
   visit_purpose, caption, photo_ref, voice_message_ref,
-  consent_given, consent_at, visited_at, created_at`;
+  consent_given, consent_at, visited_at, created_at,
+  check_status, check_method, check_contact_name,
+  (SELECT u.full_name FROM users u WHERE u.id = checked_by) AS checked_by_name,
+  checked_at, check_email_sent_at, check_expires_at`;
+
+export async function findVisitor(db: Db, visitorId: string) {
+  const result = await db.query<{ id: string }>(
+    `SELECT ${COLUMNS} FROM visitors WHERE id = $1`,
+    [visitorId]
+  );
+  return result.rows[0]!;
+}
 
 export async function listVisitors(db: Db, patientId: string, page: Page) {
   const result = await db.query(

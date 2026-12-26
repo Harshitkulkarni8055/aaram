@@ -24,12 +24,12 @@ export async function tokenFor(user: string): Promise<string> {
 
 export function api(token: string) {
   const send =
-    (method: "get" | "post" | "patch") => (path: string, body?: object) =>
+    (method: "get" | "post" | "patch" | "put") => (path: string, body?: object) =>
       request(app)
         [method](`/api/v1${path}`)
         .set("Authorization", `Bearer ${token}`)
         .send(body);
-  return { get: send("get"), post: send("post"), patch: send("patch") };
+  return { get: send("get"), post: send("post"), patch: send("patch"), put: send("put") };
 }
 
 export type Api = ReturnType<typeof api>;

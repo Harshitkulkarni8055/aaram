@@ -1,8 +1,11 @@
 import { Router } from "express";
 import { z } from "zod";
+import { recordPhoneCheck, resendCheck } from "../services/visitor-check.service.js";
+import { getPatient } from "../services/patient.service.js";
 import * as service from "../services/visitor.service.js";
 import type { AuthenticatedRequest } from "../types/auth.js";
 import {
+  id,
   mediaRef,
   pageSchema,
   parse,
@@ -43,5 +46,23 @@ visitorRouter.post("/", async (req: AuthenticatedRequest, res) => {
   const input = parse(createSchema, req.body);
   res.status(201).json({
     visitor: await service.createVisitor(req.user!, patientId, input),
+  });
+});
+
+const visitorParams = patientParams.extend({ visitorId: id });
+
+visitorRouter.post("/:visitorId/check-email", async (req: AuthenticatedRequest, res) => {
+  const { patientId, visitorId } = parse(visitorParams, req.params);
+  const patient = await getPatient(patientId);
+  res.json({
+    visitor: await resendCheck(req.user!, patientId, visitorId, patient!.full_name),
+  });
+});
+
+visitorRouter.post("/:visitorId/check-phone", async (req: AuthenticatedRequest, res) => {
+  const { patientId, visitorId } = parse(visitorParams, req.params);
+  const { known } = parse(z.object({ known: z.boolean() }), req.body);
+  res.json({
+    visitor: await recordPhoneCheck(req.user!, patientId, visitorId, known),
   });
 });

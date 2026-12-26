@@ -74,6 +74,10 @@
       "key": "handoverId",
       "value": "70000000-0000-4000-8000-000000000001",
       "type": "string"
+    },
+    {
+      "key": "visitorId",
+      "value": ""
     }
   ],
   "item": [
@@ -1151,6 +1155,124 @@
                   "key": "offset",
                   "value": "0"
                 }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Email first contact again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}/visitors/{{visitorId}}/check-email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientId}}",
+                "visitors",
+                "{{visitorId}}",
+                "check-email"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Record phone check",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"known\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}/visitors/{{visitorId}}/check-phone",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientId}}",
+                "visitors",
+                "{{visitorId}}",
+                "check-phone"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get first contact",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientId}}",
+                "contact"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Set first contact (admin)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Suresh Devi\",\n  \"relationship\": \"Son\",\n  \"email\": \"suresh@example.com\",\n  \"phone\": \"+91 98765 43210\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}/contact",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "patients",
+                "{{patientId}}",
+                "contact"
               ]
             }
           },

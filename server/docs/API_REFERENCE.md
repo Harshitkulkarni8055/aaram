@@ -116,7 +116,8 @@ No body. Returns `204` with an empty response.
 | Create a handover | Yes | `404` | `403` |
 | Confirm a handover | Outgoing nurse only | `404` | `403` |
 | Acknowledge a handover | Incoming nurse only | `404` | `403` |
-| Create or update patients, manage assignments, list nurses | `403` | `403` | Yes |
+| Read the first contact, check a visitor | Yes | `404` | Yes |
+| Create or update patients, set the first contact, manage assignments, list nurses | `403` | `403` | Yes |
 
 - A patient the user can't access gives the same `404` as one that doesn't exist.
 - Inactive patients return `404` everywhere, for everyone. The exceptions are `PATCH /patients/{patientId}` and ending an assignment, which administrators can still do.
@@ -660,6 +661,36 @@ A media reference without consent gives `400` (`Invalid consent_given`).
 ### GET /patients/{patientId}/visitors
 
 Latest visit first. Returns `{ "visitors": [ ... ] }`.
+
+### Checking a visitor with the first contact
+
+Each patient can have one first contact. When a visitor is recorded, the server emails that contact a link that works once, for 24 hours. The page behind it, `/visitor-check/{token}`, has a Yes and a No button. The answer appears on the visitor:
+
+| Property | Meaning |
+|---|---|
+| `check_status` | `not_checked` (there was no first contact), `waiting`, `approved` or `refused` |
+| `check_method` | `email` or `phone` once answered |
+| `check_contact_name` | Who was asked |
+| `checked_by_name` | The nurse who called; `null` for an answer by email |
+| `check_email_sent_at` | `null` while waiting means the email was not sent |
+| `check_expires_at` | When the link stops working |
+
+An approval means the contact knows that name. It does not prove who is at the door, so check photo ID.
+
+| Request | Body | Result |
+|---|---|---|
+| `POST /patients/{patientId}/visitors/{visitorId}/check-email` | None | Sends a new link; the earlier one stops working |
+| `POST /patients/{patientId}/visitors/{visitorId}/check-phone` | `{ "known": true }` | Records what the contact said on the phone |
+
+Both return `{ "visitor": { ... } }`, and `409` if the contact has already answered, there is no first contact, or an email was sent less than a minute ago.
+
+### GET, PUT /patients/{patientId}/contact
+
+`GET` returns `{ "contact": { ... } }`, or `null` if none is set. Only an administrator can `PUT`: whoever holds the email address can approve visitors.
+
+```json
+{ "full_name": "Suresh Devi", "relationship": "Son", "email": "suresh@example.com", "phone": "+91 98765 43210" }
+```
 
 ## Processing status
 

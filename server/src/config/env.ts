@@ -37,6 +37,14 @@ const envSchema = z.object({
   DB_NAME: z.string().min(1),
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().min(1),
+
+  // Where a first contact's phone can reach this server, for the link in the email.
+  PUBLIC_URL: z
+    .url({ protocol: /^https?$/ })
+    .default("http://localhost:3000")
+    .transform((url) => url.replace(/\/+$/, "")),
+  MAIL_USER: z.string().default(""),
+  MAIL_APP_PASSWORD: z.string().default(""),
 });
 
 const result = envSchema.safeParse(process.env);

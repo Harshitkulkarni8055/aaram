@@ -37,6 +37,16 @@ export type ApiAnswer = {
   conflicts: { texts: string[] }[];
 };
 
+export type ApiContact = { full_name: string; relationship: string; email: string; phone: string };
+
+export type ApiVisitor = {
+  id: string; patient_id: string; full_name: string; relationship: string | null; visited_at: string;
+  check_status: 'not_checked' | 'waiting' | 'approved' | 'refused'; check_method: 'email' | 'phone' | null;
+  check_contact_name: string | null; checked_by_name: string | null; checked_at: string | null;
+  check_email_sent_at: string | null; check_expires_at: string | null;
+};
+
 export type PatientRecord = {
+  visitors: ApiVisitor[]; contact: ApiContact | null;
   patient: ApiPatient; notes: ApiNote[]; facts: ApiFact[]; handovers: ApiHandover[]; assignments: ApiAssignment[];
 };

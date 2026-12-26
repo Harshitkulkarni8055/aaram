@@ -9,6 +9,7 @@ import { HttpError } from "./errors.js";
 import { authRouter } from "./routes/auth.routes.js";
 import { nurseRouter } from "./routes/nurse.routes.js";
 import { patientRouter } from "./routes/patient.routes.js";
+import { visitorCheckRouter } from "./routes/visitor-check.routes.js";
 
 export const app = express();
 
@@ -53,6 +54,7 @@ app.get("/api/v1/health", async (_req, res) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/patients", patientRouter);
 app.use("/api/v1/nurses", nurseRouter);
+app.use("/visitor-check", visitorCheckRouter);
 
 app.use((_req, res) => {
   res.status(404).json({
